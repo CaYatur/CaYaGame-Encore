@@ -1,0 +1,70 @@
+// Sahnenin kendisi: parlak zemin, ön yüz, hoparlör dizileri, perde, salon ve tribünler.
+import { lin } from './palette.js';
+const T = window.THREE, L3 = (h, k = 1) => new T.Vector3(...lin(h).map((x) => x * k)), v = (x) => ({ value: x });
+const VS = 'varying vec2 u;varying vec3 w;void main(){u=uv;vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}';
+const HASH = 'float hs(float n){return fract(sin(n*127.1)*43758.5453);}float hs2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs2(i),hs2(i+vec2(1,0)),f.x),mix(hs2(i+vec2(0,1)),hs2(i+vec2(1,1)),f.x),f.y);}';
+export const DECK = { w: 27, z0: -7.0, z1: 3.3 };
+/* Zemin. LED duvar her karede küçük bir dokuya çizilir; zemin bakış ışınını duvar düzlemine yansıtıp o dokudan okur.
+   Duvardan uzaklaştıkça yansıma bulanıklaşır, duvarın kenarında kendiliğinden biter: ikinci bir ters duvar çizilmez.
+   Gruptakiler duvarın yansımasını kapatır ve ayaklarının altına yumuşak gölge düşer. */
+export class Floor {
+  constructor(scene, wall, uniforms, o) {
+    const W = o.W, H = o.H, hq = o.hq; this.rt = new T.WebGLRenderTarget(hq ? 512 : 256, hq ? 160 : 80, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); this.cam = new T.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0, 2); this.cam.position.z = 1; this.sc = new T.Scene(); this.sc.add(new T.Mesh(new T.PlaneGeometry(W, H), new T.ShaderMaterial({ uniforms, vertexShader: wall.vertexShader, fragmentShader: wall.fragmentShader, depthTest: false }))); this.sc.matrixAutoUpdate = false;
+    this.u = { wt: v(this.rt.texture), rect: v(new T.Vector4(-W / 2, o.y0, W, H)), wz: v(o.z), px: v((hq ? 512 : 256) / W), men: v(Array.from({ length: 6 }, () => new T.Vector4(0, -99, 0.4, 0))), glo: v(1), edge: v(new T.Vector3()) };
+    const m = this.mat = new T.MeshStandardMaterial({ color: '#17171c', roughness: 0.5, metalness: 0, envMapIntensity: 0.12 }), N = hq ? 6 : 5; m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 fw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfw=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular*=.38;').replace('#include <common>', `#include <common>
+varying vec3 fw;uniform sampler2D wt;uniform vec4 rect;uniform float wz;uniform float px;uniform vec4 men[6];uniform float glo;uniform vec3 edge;${HASH}
+float shade=1.,gloss=1.;`).replace('#include <map_fragment>', `
+vec2 pc=vec2(fw.x/2.+.5,(fw.z+7.)/1.02);vec2 pi=floor(pc),pf=abs(fract(pc)-.5);vec2 fwd=fwidth(pc)+1e-4;float sx=smoothstep(.5-.006-fwd.x*1.2,.5-.004,pf.x)*min(1.,.02/fwd.x),sy=smoothstep(.5-.012-fwd.y*1.2,.5-.008,pf.y)*min(1.,.035/fwd.y);float seam=max(sx,sy);
+float tone=.86+.28*hs2(pi+3.7),wear=vn(fw.xz*vec2(1.3,2.1))*.6+vn(fw.xz*vec2(7.,3.))*.4;diffuseColor.rgb*=tone*(.82+.36*wear)*(1.-.55*seam);gloss=(1.-.6*seam)*(.72+.5*(1.-wear));
+for(int i=0;i<6;i++){vec2 d=fw.xz-men[i].xy;float r=men[i].z;shade*=1.-.72*exp(-dot(d,d)/(r*r)*1.6)*step(.01,men[i].w);}diffuseColor.rgb*=shade;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+.28*(wear-.5)+.25*seam,.22,.95);').replace('#include <emissivemap_fragment>', `
+{vec3 V=normalize(fw-cameraPosition);vec3 R=vec3(V.x+(wear-.5)*.02,-V.y,V.z);float cs=clamp(-V.y,0.,1.);float F=.035+.44*pow(1.-cs,3.2);vec3 c=vec3(0.);
+if(R.z<-.02){float t=(wz-fw.z)/R.z;vec3 h=fw+R*t;vec2 q=(h.xy-rect.xy)/rect.zw;float bl=.05+t*(.055+.05*wear);vec2 b=bl/rect.zw;float a=smoothstep(-b.x,b.x,q.x)*smoothstep(-b.x,b.x,1.-q.x)*smoothstep(-b.y,b.y,q.y)*smoothstep(-b.y,b.y,1.-q.y);
+if(a>.002){float ld=log2(max(1.,bl*px*1.6));vec2 e=b*.45;c=(textureLod(wt,q+vec2(e.x,e.y*.4),ld).rgb+textureLod(wt,q+vec2(-e.x,-e.y*.4),ld).rgb+textureLod(wt,q+vec2(e.x*.4,-e.y),ld).rgb+textureLod(wt,q+vec2(-e.x*.4,e.y),ld).rgb)*.25*a;
+float oc=1.;vec2 rd=R.xz;float rl=dot(rd,rd);for(int i=0;i<${N};i++){vec2 m=men[i].xy-fw.xz;float s=dot(m,rd)/rl;float d=length(m-rd*s);float y=R.y*s;float sf=.10+.07*max(s,0.);float k=step(0.,s)*smoothstep(men[i].z*.62+sf,men[i].z*.62-sf*.6,d)*smoothstep(men[i].w+sf,men[i].w-sf,y);oc*=1.-.86*k*step(.01,men[i].w);}c*=oc;}}
+vec3 sp=textureLod(wt,vec2(clamp((fw.x-rect.x)/rect.z,.08,.92),.3),5.5).rgb*exp(-(fw.z-wz)*.45)*.06;
+totalEmissiveRadiance+=(c*F*gloss+sp*tone)*glo*mix(.45,1.,shade)+edge*smoothstep(.10,.02,3.3-fw.z);}`); }; m.customProgramCacheKey = () => 'encore-floor' + N;
+    const f = this.mesh = new T.Mesh(new T.PlaneGeometry(DECK.w, DECK.z1 - DECK.z0).rotateX(-Math.PI / 2), m); f.position.set(0, 0, (DECK.z0 + DECK.z1) / 2); f.receiveShadow = true; scene.add(f);
+  }
+  // Gruptakilerin yeri ve boyu
+  people(members) { let i = 0; for (const k in members) { const m = members[k]; if (i > 5 || m.home.y > 0.1) continue; this.u.men.value[i++].set(m.home.x, m.home.z, k === 'keys' ? 0.75 : 0.5, 1.75); } for (; i < 6; i++) this.u.men.value[i].set(0, -99, 0.4, 0); }
+  render(r) { const t = r.getRenderTarget(), a = r.autoClear; r.autoClear = false; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); r.autoClear = a; }
+  dispose() { this.rt.dispose(); this.sc.children[0].geometry.dispose(); this.sc.children[0].material.dispose(); }
+}
+const box = (w, h, d, x, y, z, rx = 0, ry = 0) => { const g = new T.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); return g.translate(x, y, z); };
+// Hoparlör ızgarası dokusu: delikli sac, alt köşede küçük rozet
+let gt = null; function grille() { if (gt && !gt.gone) return gt; const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#1c1c21'; x.fillRect(0, 0, 256, 128); x.fillStyle = '#0b0b0e'; for (let j = 0; j < 18; j++) for (let i = 0; i < 36; i++) { x.beginPath(); x.arc(8 + i * 7 + (j % 2) * 3.5, 6 + j * 6.8, 2.5, 0, 7); x.fill(); } x.strokeStyle = '#3a3a43'; x.lineWidth = 5; x.strokeRect(2, 2, 252, 124); x.fillStyle = '#8d8d99'; x.fillRect(118, 112, 20, 5); gt = new T.CanvasTexture(c); gt.colorSpace = T.SRGBColorSpace; gt.addEventListener('dispose', () => { gt.gone = 1; }); return gt; }
+export class Hall {
+  constructor(s, K, q, o = {}) {
+    const [c0, c1, c2, c3] = K.pal, hq = q.beams > 0.8; this.K = K; const U = this.u = { t: v(0), bt: v(0), en: v(0.3), ks: v(0), dim: v(1), c0: v(L3(c0)), c1: v(L3(c1)), c2: v(L3(c2)), c3: v(L3(c3)), ph: v(0), rm: v(o.reduced ? 1 : 0) };
+    const body = new T.MeshStandardMaterial({ color: '#17171b', roughness: 0.62, metalness: 0.15, envMapIntensity: 0.5 }), face = new T.MeshStandardMaterial({ map: grille(), color: '#d9d9e2', roughness: 0.6, metalness: 0.2, envMapIntensity: 0.6 }); this.mats = [body, face];
+    const add = (parts, m, sh) => { const x = new T.Mesh(parts.length > 1 ? T.mergeGeometries(parts) : parts[0], m); x.receiveShadow = !!sh; s.add(x); return x; };
+    // Asılı hoparlör dizileri: her yanda aşağı doğru kıvrılan dokuz kabin
+    const A = [], G = []; for (const k of [-1, 1]) { let y = 6.7, z = 1.7, a = -0.02; for (let i = 0; i < 9; i++) { const ry = -k * 0.16, d = 0.62, h = 0.36, fx = Math.sin(ry) * d / 2, fz = Math.cos(ry) * d / 2; A.push(box(1.28, h, d, k * 11.0, y, z, a, ry)); const g = new T.PlaneGeometry(1.2, h * 0.88); g.translate(0, 0, d / 2 + 0.006); g.rotateX(a); g.rotateY(ry); g.translate(k * 11.0, y, z); G.push(g); y -= h * Math.cos(a) + 0.012; z -= Math.sin(-a) * h * 0.9; a += 0.035 + i * 0.012; void fx; void fz; } A.push(box(1.0, 0.08, 0.7, k * 11.0, 6.98, 1.7)); for (const x of [-0.4, 0.4]) A.push(new T.CylinderGeometry(0.012, 0.012, 3, 5).toNonIndexed().translate(k * 11.0 + x, 8.4, 1.7)); }
+    // Sahne önü monitörleri ve ön yüzün altındaki baslar
+    for (const x of [-4.6, -2.3, 2.3, 4.6]) { const w = new T.BufferGeometry(), W = 0.27, P = [[-W, 0, 0.18], [W, 0, 0.18], [W, 0.2, 0.15], [-W, 0.2, 0.15], [-W, 0, -0.16], [W, 0, -0.16], [W, 0.045, -0.17], [-W, 0.045, -0.17]], Q = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 3, 7, 4], [1, 5, 6, 2]], vs = [], us = []; const f4 = (q) => { for (const i of [0, 1, 2, 0, 2, 3]) { vs.push(...P[q[i]]); us.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); } }; Q.forEach(f4); w.setAttribute('position', new T.Float32BufferAttribute(vs, 3)); w.setAttribute('uv', new T.Float32BufferAttribute(us, 2)); w.computeVertexNormals(); w.rotateY(-x * 0.03); w.translate(x, 0, 2.95); A.push(w); const g = new T.BufferGeometry(), gv = [], gu = []; for (const i of [[3, 0, 1], [2, 1, 1], [6, 1, 0], [3, 0, 1], [6, 1, 0], [7, 0, 0]]) { gv.push(P[i[0]][0] * 0.93, P[i[0]][1] + 0.006, P[i[0]][2] - 0.006); gu.push(i[1], i[2]); } g.setAttribute('position', new T.Float32BufferAttribute(gv, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(gu, 2)); g.computeVertexNormals(); g.rotateY(-x * 0.03); g.translate(x, 0, 2.95); G.push(g); }
+    for (let i = 0; i < 12; i++) { const x = (i - 5.5) * 1.62; A.push(box(1.5, 0.78, 0.7, x, -1.22, 3.72)); G.push(new T.PlaneGeometry(1.42, 0.7).translate(x, -1.22, 4.076)); }
+    // Seyirci bariyeri
+    for (let i = 0; i < 18; i++) { const x = (i - 8.5) * 1.5; A.push(box(1.46, 0.05, 0.07, x, -0.52, 4.62), box(0.05, 1.1, 0.07, x - 0.72, -1.07, 4.62)); }
+    const flat = (L) => L.map((g) => (g.index ? g.toNonIndexed() : g)); add([T.mergeGeometries(flat(A))], body, 1); add([T.mergeGeometries(flat(G))], face, 1);
+    // Ön yüz: dikey lataların arasından akan ışık
+    const fas = add([new T.PlaneGeometry(DECK.w, 1.62)], new T.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 w;uniform float bt;uniform float en;uniform float ks;uniform float dim;uniform float rm;uniform vec3 c0;uniform vec3 c1;uniform vec3 c3;${HASH}void main(){float y=u.y,x=w.x;float s=abs(fract(x*4.)-.5)*2.;float fw=fwidth(x*4.);float slat=smoothstep(.30-fw,.30+fw,s);vec3 c=vec3(.010,.010,.012)*(1.+.8*slat);float wv=.5+.5*sin(abs(x)*.75-bt*1.5708*(1.-rm*.8));float g=(.10+.55*en*wv*wv+.30*ks*en)*dim;c+=mix(c0,c1,smoothstep(0.,13.,abs(x))*.7+.2*wv)*g*(1.-slat)*exp(-(1.-y)*2.6)*.8;float lp=smoothstep(.955,.965,y)*smoothstep(.985,.975,y);float px=smoothstep(.12,.2,fract(x*14.));c+=mix(c3,c1,.25)*lp*mix(.6,px,smoothstep(.6,.2,fwidth(x*14.)))*(.22+.8*en*(.35+.65*wv)+.5*ks*en)*dim;c*=1.-smoothstep(.985,1.,y)*.6;gl_FragColor=vec4(c,1.);}` })); fas.position.set(0, -0.81, DECK.z1 + 0.001);
+    // Perde: duvarın arkasında ve yanlarında kıvrımlı siyah kumaş; duvarın ışığı kenarından taşar
+    const dr = add([new T.PlaneGeometry(52, 12)], new T.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 w;uniform float en;uniform float dim;uniform vec3 c0;uniform vec3 c1;${HASH}void main(){float x=w.x*2.1+sin(w.y*.35+w.x*.7)*.18;float f=sin(x*3.1416)*.6+sin(x*7.3+1.)*.25+sin(x*1.7)*.3;float l=.5+.5*f;float ex=max(abs(w.x)-9.75,0.),ey=max(w.y-6.42,0.);float g=exp(-length(vec2(ex*.42,ey*.6)));vec3 c=vec3(.010,.010,.013)*(.35+.9*l);c+=mix(c0,c1,.35)*(.35+.65*l*l)*(g*.16+.012)*(.25+.9*en)*dim;c*=smoothstep(-.4,1.4,w.y)*.7+.3;gl_FragColor=vec4(c,1.);}` })); dr.position.set(0, 4.2, -7.02);
+    // Salon: arka ve yan tribünler, telefon ve ışık çubuğu noktaları, çatı kirişleri
+    const R = 38, hall = add([new T.CylinderGeometry(R, R, 26, hq ? 64 : 40, 1, true, -Math.PI * 0.80, Math.PI * 1.60)], new T.ShaderMaterial({ uniforms: U, side: T.BackSide, vertexShader: VS, fragmentShader: `varying vec2 u;varying vec3 w;uniform float t;uniform float bt;uniform float en;uniform float dim;uniform float ph;uniform float rm;uniform vec3 c0;uniform vec3 c1;uniform vec3 c2;uniform vec3 c3;${HASH}
+float tier(float y,float a,float b){return smoothstep(a-.05,a+.05,y)*smoothstep(b+.05,b-.05,y);}
+void main(){float ang=atan(w.x,w.z-6.);float s=ang*38.;float y=w.y;vec3 amb=mix(c0,c1,.25+.15*sin(ang*2.+t*.1));vec3 c=amb*.010*(.3+en)*dim+vec3(.0022,.0022,.003);
+float t1=tier(y,.6,4.4),t2=tier(y,5.6,9.);float tt=max(t1,t2);float ry=(t1>.5?y-.6:y-5.6)/.42;float row=floor(ry);float cx=s/.55+hs(row+3.)*7.+.22*sin(s*1.7+row*2.);vec2 id=vec2(floor(cx),row+(t2>.5?40.:0.));vec2 f=vec2(fract(cx)-.5,fract(ry));float h=hs2(id);
+float bob=(1.-rm)*.12*en*abs(sin((bt+h*.3)*3.1416));float hd=smoothstep(.27,.20,length((f-vec2((h-.5)*.2,.52+bob))*vec2(1.,.80)));float bd=smoothstep(.42,.34,abs(f.x-(h-.5)*.2))*step(f.y,.34+bob);float man=max(hd,bd)*step(.16+.10*sin(s*.21+row),h)*tt;float dt=smoothstep(.5,.12,fwidth(cx));man=mix(.55*tt,man,dt);
+vec3 lit=amb*(.05+.20*en)*dim;float top=smoothstep(.25,.80,f.y-bob);c=mix(c,vec3(.0025)+lit*(.10+.55*hs2(id+9.))*(.12+.88*top),man);c*=1.-.45*tt*(1.-man)*dt;
+float on=step(.80-.18*en,hs2(id+21.));float sw=sin(bt*1.5708+h*2.)*.26*(1.-rm*.7);vec2 g=f-vec2(sw*(.5+en*.5),.80+bob);float st=smoothstep(.11,.04,abs(g.x+g.y*sw*.8))*smoothstep(.30,.22,abs(g.y));vec3 pc=h<.45?c1:h<.75?c3:mix(c2,c3,.3);c+=pc*st*on*tt*(.35+1.1*en)*dim*dt;
+float tw=step(.965-.05*ph,hs2(id+55.));c+=vec3(1.,.97,.9)*tw*tt*exp(-dot(g,g)*70.)*(.6+.4*sin(t*2.+h*40.))*(.4+ph)*1.3*dt;
+float rail=smoothstep(.10,.04,abs(y-4.62))+smoothstep(.10,.04,abs(y-9.22));c+=mix(c3,c1,.5)*rail*(.05+.30*en*(.5+.5*sin(s*.18-bt*1.5708*(1.-rm*.8))))*dim;
+c*=smoothstep(14.,9.,y)*.9+.1;gl_FragColor=vec4(c,1.);}` })); hall.position.set(0, 6.2, 6); hall.renderOrder = -2;
+    // Tavan: aydınlatma kirişleri
+    const tr = []; for (const z of [6, 12, 19]) for (const y of [0, 0.5]) tr.push(box(44, 0.06, 0.06, 0, 10.2 + y, z), box(44, 0.06, 0.06, 0, 10.2 + y, z + 0.5)); for (let i = 0; i < 12; i++) tr.push(box(0.05, 0.5, 0.5, (i - 5.5) * 3.6, 10.45, 6.25), box(0.05, 0.5, 0.5, (i - 5.5) * 3.6, 10.45, 12.25)); add([T.mergeGeometries(flat(tr))], body); void c2;
+  }
+  update(dt, c) { const U = this.u; U.t.value += dt; U.bt.value = c.beat; U.en.value = c.lv; U.ks.value = c.ks; U.dim.value = c.dim; U.ph.value = c.phones; }
+}

@@ -58,7 +58,8 @@ float g=a*f*n*I*hz*smoothstep(2.,8.5,Z)*smoothstep(-.05,.35,w.y);gl_FragColor=ve
       else if (P === 'point') { _v.copy(c.focus).sub(l.p); x = _v.x; y = _v.y; z = _v.z; I = fl ? 0.12 : fr ? 0.65 : 0.55 + 0.2 * c.pulse; if (fl) { x = s * 0.5; y = 1; z = 0.1; } }
       else if (P === 'down') { x = s * 0.05; z = 0.06; I = l.g === 'back' && l.i % 3 === 1 ? 0.5 : 0; }
       else if (P === 'converge') { const a = b * 0.785; _v.set(Math.sin(a) * 1.6 + s * 0.8, fl ? 7 : 1.9, fl ? -4 : -1.6 + Math.cos(a)).sub(l.p); x = _v.x; y = _v.y; z = _v.z; I = ((fl ? 0.5 : fr ? 0.3 : 0.62) + 0.3 * c.pulse) * (0.5 + 0.6 * (this.K.od ?? 0.6)); if (side) { y = Math.abs(y) * 0.3 + 1; } }
-      if (c.boom > 0.02) { const k = c.boom; x = x * (1 - k) + s * 1.3 * k; if (!fl && !side) { y = y * (1 - k) - 0.25 * k; z = z * (1 - k) + 1.2 * k; } I = Math.max(I, 1.9 * k); } I *= c.dim; if (rm) I = Math.min(I, 0.6);
+      if (fr && P !== 'point' && P !== 'converge') { z = -Math.abs(z) * 0.75; x *= 0.55; } // ön başlıklar sahneyi yıkar, kameranın önüne huzme düşürmez
+      if (c.boom > 0.02) { const k = c.boom; x = x * (1 - k) + s * 1.3 * k; if (!fl && !side) { y = y * (1 - k) - 0.25 * k; z = z * (1 - k) + (fr ? -0.9 : 1.2) * k; } I = Math.max(I, 1.9 * k); } I *= c.dim; if (rm) I = Math.min(I, 0.6);
       _w.set(x, y, z).normalize(); l.d.lerp(_w, 1 - Math.exp(-(P === 'slow' || P === 'down' ? 1.8 : P === 'chop' ? 16 : 7) * dt)).normalize(); l.I += (I - l.I) * Math.min(1, dt * (P === 'chop' || P === 'gather' ? 30 : 13));
       const cc = _c.copy(c.col[l.g === 'side' ? 1 - (l.i % 2) : l.i % 2]); if (fr) cc.lerp(_wh, 0.5); A.d.setXYZ(i, l.d.x, l.d.y, l.d.z); A.p.setXYZW(i, l.len, l.w, l.sp, l.I * (fr ? 0.35 : 1)); A.c.setXYZ(i, cc.r, cc.g, cc.b); _q.setFromUnitVectors(_up, l.d); _m.compose(l.p, _q, _s); this.heads.setMatrixAt(i, _m); this.lens.setMatrixAt(i, _m); this.lens.setColorAt(i, _c2.copy(cc).lerp(_wh, 0.3).multiplyScalar(0.12 + l.I * 1.5));
     });
