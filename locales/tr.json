@@ -407,6 +407,7 @@
  "net.pts": "Kapışma puanı",
  "net.lop": "Her takımda en az bir kişi olmalı.",
  "net.nReady": "{b} kişiden {a} kişi hazır",
+ "net.needReady": "Hazır olması bekleniyor: {s}",
  "net.next": "Sıradaki: {s}",
  "net.noNext": "Listede başka şarkı yok. Odaya dönüp ekleyebilirsiniz.",
  "net.startNext": "Sıradakini başlat",

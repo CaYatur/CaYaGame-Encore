@@ -13,3 +13,9 @@ test('liste: herkes ekler, yalnızca ekleyen ya da oda sahibi çıkarır', () =>
   for (let i = 2; i < 12; i++) share.apply(own(i), 'b'); assert.equal(share.list().length, 6); for (let i = 0; i < 40; i++) share.apply({ k: 'la', e: { u: 'zzzz' + i, id: 'tren' } }, 'a'); assert.equal(share.list().length, 20); host = false; share.apply(own(99), 'b'); assert.equal(share.list().length, 20); host = true; });
 test('tanınmayan liste kaydı alınmaz', () => { assert.equal(cleanEntry({ u: 'abcd', id: '<b>' }, 'b'), null); assert.equal(cleanEntry({ u: 'abcd', id: 'own-aaaaaa1', own: 1, size: 9e9 }, 'b'), null); assert.equal(cleanEntry(null, 'b'), null); });
 test('şarkısı olmayan beklenir; ayrılan, açamayan ve şarkı ekleyen beklenmez', () => { state['players.b.sh'] = { h: [], d: [id, 40], b: [], r: 0 }; share.setAway(true); assert.deepEqual(share.waiting(id).map((p) => p.id), ['b']); assert.equal(share.of('b', id), 0.4); assert.equal(share.of('b', 'tren'), 'ok'); state['players.b.sh'] = { h: [id] }; assert.equal(share.waiting(id).length, 0); state['players.b.sh'] = { h: [], b: [id] }; assert.equal(share.waiting(id).length, 0); });
+
+test('gönderilen şarkı: kanal hızları kaliteli, en uzun şarkı bile pakete sığar, WAV başlığı doğru', async () => {
+  const { rates, wav, MAX } = await import('../js/online/pack.js'); const K = ['vocals', 'lead', 'bass', 'drums', 'back'], a = rates(K, 240), b = rates(K, 600);
+  assert.ok(a.lead >= 160000 && a.drums >= 160000 && a.vocals >= 128000); for (const [r, d] of [[a, 240], [b, 600], [rates(K, 660), 660]]) assert.ok(K.reduce((n, k) => n + r[k], 0) * d / 8 < MAX, String(d)); assert.ok(b.lead > 140000);
+  const v = new DataView(wav({ sr: 44100, ch: [Int16Array.of(1, 2), Int16Array.of(-1, -2)] })); assert.equal(v.byteLength, 52); assert.equal(v.getUint32(24, true), 44100); assert.deepEqual([44, 46, 48, 50].map((p) => v.getInt16(p, true)), [1, -1, 2, -2]);
+});

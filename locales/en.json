@@ -407,6 +407,7 @@
  "net.pts": "Versus points",
  "net.lop": "Each team needs at least one player.",
  "net.nReady": "{a} of {b} ready",
+ "net.needReady": "Waiting to be ready: {s}",
  "net.next": "Up next: {s}",
  "net.noNext": "No more songs in the list. Go back to the room to add some.",
  "net.startNext": "Start next song",
