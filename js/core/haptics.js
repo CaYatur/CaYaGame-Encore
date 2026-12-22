@@ -25,7 +25,9 @@ const PATTERNS = {
   rollTick:  [[0, 16, 0, 0.2, 'tap']],
   rollDone:  [[0, 110, 0.32, 0.45, 'tap']],
   holdDone:  [[0, 55, 0.14, 0.34, 'tap']],
-  miss:      [[0, 70, 0.2, 0, 'tap']],                                       // yumusak gumbur
+  // kacirma: isabetin ince tikinin tersi; yalniz kalin motor, kisa bosluklu iki dususle tokezleme hissi
+  miss:      [[0, 85, 0.62, 0, 'flat'], [130, 95, 0.36, 0, 'tap']],
+  fall:      [[0, 120, 0.85, 0.1, 'flat'], [170, 210, 0.5, 0, 'tap']],       // uzun seri bozuldu
   wrong:     [[0, 40, 0.12, 0, 'tap']],
   multUp:    [[0, 40, 0, 0.3, 'tap']],
   milestone: [[0, 55, 0.35, 0.5, 'tap'], [110, 55, 0.35, 0.5, 'tap']],       // cift vurus
@@ -83,6 +85,8 @@ export class Haptics {
     this.play(judgment);
   }
 
+  // pes pese kacirmalarda uzun bir vizilti olmasin: ilki hissedilir, devami en cok 1,1 sn'de bir
+  miss(big) { const now = performance.now(), near = now - (this._mAt ?? -9e9) < 1100; if (near && !big) return; this._mAt = now; this.play(big ? 'fall' : 'miss'); }
   setHolds(n) { if (n !== this.holds) { this.holds = n; this._run(); } }
   setBoost(phaseFn) { this.boostPhase = phaseFn; this._run(); }
 

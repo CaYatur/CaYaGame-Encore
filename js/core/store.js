@@ -6,9 +6,9 @@ export const write = (k, v) => raw.set(k, JSON.stringify(v));
 export const DEFAULTS = {
   lang: null, master: 85, music: 100, crowd: 55, fx: 60, quality: 'auto', singer: 'auto', star: 'tizemi', colors: 'encore', noteSize: 1, reduced: null, nofail: true, window: 1, strict: true, speed: { easy: 2.1, medium: 1.85, hard: 1.6, expert: 1.4 }, audio: 0, video: 0, bg: 100, board: 97, lyrics: 'auto', timing: false, labels: true, rumble: 80, shake: true, fps: false,
   keys: { solo5: ['KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'], solo4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], od: ['Space'], left5: ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'], left4: ['KeyA', 'KeyS', 'KeyD', 'KeyF'], odL: ['KeyQ'], right5: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'], right4: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon'], odR: ['KeyP'] },
-  pad: { l5: [14, 12, 2, 3, 1], l4: [14, 12, 2, 1], od: [4, 5], pause: [9] }, calDone: false,
+  pad: { l5: [14, 15, 2, 3, 1], l4: [14, 15, 2, 1], od: [7], pause: [9] }, calDone: false,
 };
-export const settings = (() => { const s = read('settings', {}), o = structuredClone(DEFAULTS); for (const k in s) if (k in o) o[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? { ...o[k], ...s[k] } : s[k]; return o; })();
+export const settings = (() => { const s = read('settings', {}), o = structuredClone(DEFAULTS); for (const k in s) if (k in o) o[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? { ...o[k], ...s[k] } : s[k]; if (String(o.pad.l5) === '14,12,2,3,1' && String(o.pad.l4) === '14,12,2,1') { o.pad.l5 = [14, 15, 2, 3, 1]; o.pad.l4 = [14, 15, 2, 1]; } if (String(o.pad.od) === '4,5') o.pad.od = [7]; if (o.pad.od.length > 1) o.pad.od.length = 1; /* 1.4.0 ve öncesinin varsayılanı: sol, yukarı */ return o; })();
 export const saveSettings = () => write('settings', settings);
 export function reload() { const s = read('settings', {}); for (const k in s) if (k in settings) settings[k] = settings[k] && typeof settings[k] === 'object' && !Array.isArray(settings[k]) ? { ...settings[k], ...s[k] } : s[k]; }
 export const isReduced = () => settings.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches;

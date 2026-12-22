@@ -47,5 +47,23 @@ export function quickSplit(ch, prog = () => {}) {
     if (past.length < K) past.push(1); else ring.shift(); if (f % 40 === 0) prog(f / F, 0);
   } return Object.fromEntries(names.map((k, i) => [k, out[i]]));
 }
+/* ---- Hafif model (Spleeter 2 kanal): vokali eşlikten ayırır, ekran kartı istemez. n_fft 4096, hop 1024, 512 kare, 11 kHz altı.
+   run(büyüklük [2 x 512 x 1024]) -> { voc, acc } aynı biçimde. Maske parçalar arasında yumuşak geçer; faz özgün kayıttan gelir. */
+const LN = 4096, LH = 1024, LF = 512, LB = 1024, LS = 448;
+export async function spleeter(ch, run, prog = () => {}) {
+  const total = ch[0].length, F = Math.ceil((total + LN) / LH), fft = fftOf(LN), w = hann(LN), re = new Float64Array(LN), im = new Float64Array(LN), out = [new Int16Array(total), new Int16Array(total)], n = Math.max(1, Math.ceil((F - LF) / LS) + 1), t0 = Date.now(), A = [new Float64Array(LN), new Float64Array(LN)], tail = new Float32Array(2 * (LF - LS) * (LB + 1)), ol = LF - LS;
+  const load = (f) => { const s = f * LH - LN + LH; for (let i = 0; i < LN; i++) { const j = s + i, k = j >= 0 && j < total ? w[i] : 0; re[i] = k ? ch[0][j] * k : 0; im[i] = k ? ch[1][j] * k : 0; } fft(re, im); }, norm = 1 / (LN * 1.5);
+  for (let q = 0; q < n; q++) {
+    const X = new Float32Array(2 * LF * LB), f0 = q * LS; for (let f = 0; f < LF && f0 + f < F; f++) { load(f0 + f); for (let b = 0; b < LB; b++) { const k = (LN - b) % LN; X[f * LB + b] = Math.hypot(re[b] + re[k], im[b] - im[k]) / 2; X[(LF + f) * LB + b] = Math.hypot(im[b] + im[k], re[k] - re[b]) / 2; } }
+    const { voc, acc } = await run(X), M = new Float32Array(2 * LF * (LB + 1)); for (let h = 0; h < 2; h++) for (let f = 0; f < LF; f++) { const i = (h * LF + f) * LB, o = (h * LF + f) * (LB + 1); let hi = 0; for (let b = 0; b < LB; b++) { const v = voc[i + b] ** 2, a = acc[i + b] ** 2, m = (v + 5e-11) / (v + a + 1e-10); M[o + b] = m; if (b >= 800) hi += m; } M[o + LB] = hi / (LB - 800); } // 11 kHz üstü en üst bandın ortalamasını izler
+    if (q) for (let h = 0; h < 2; h++) for (let f = 0; f < ol; f++) { const u = (f + 0.5) / ol, o = (h * LF + f) * (LB + 1), p = (h * ol + f) * (LB + 1); for (let b = 0; b <= LB; b++) M[o + b] = M[o + b] * u + tail[p + b] * (1 - u); } for (let h = 0; h < 2; h++) for (let f = 0; f < ol; f++) tail.set(M.subarray((h * LF + LS + f) * (LB + 1), (h * LF + LS + f + 1) * (LB + 1)), (h * ol + f) * (LB + 1));
+    const last = q === n - 1; for (let f = 0; f < (last ? LF : LS) && f0 + f < F; f++) { load(f0 + f); const o0 = f * (LB + 1), o1 = (LF + f) * (LB + 1), nr = new Float64Array(LN), ni = new Float64Array(LN); for (let b = 0; b <= LN / 2; b++) { const k = (LN - b) % LN, g0 = M[o0 + Math.min(b, LB)], g1 = M[o1 + Math.min(b, LB)], aR = (re[b] + re[k]) / 2 * g0, aI = (im[b] - im[k]) / 2 * g0, bR = (im[b] + im[k]) / 2 * g1, bI = (re[k] - re[b]) / 2 * g1; if (b === 0 || b === LN / 2) { nr[b] = aR; ni[b] = bR; continue; } nr[b] = aR - bI; ni[b] = aI + bR; nr[k] = aR + bI; ni[k] = bR - aI; }
+      fft(nr, ni, true); for (let i = 0; i < LN; i++) { A[0][i] += nr[i] * w[i] * norm; A[1][i] += ni[i] * w[i] * norm; } const s = (f0 + f) * LH - LN + LH; for (let i = 0; i < LH; i++) { const j = s + i; if (j >= 0 && j < total) { out[0][j] = i16(A[0][i]); out[1][j] = i16(A[1][i]); } } for (const c of A) { c.copyWithin(0, LH); c.fill(0, LN - LH); } }
+    prog((q + 1) / n, (Date.now() - t0) / 1000 / (q + 1) * (n - q - 1));
+  }
+  return out;
+}
+// Vokal modelden, kalan parçalar modelsiz ayrımdan: eşlikte ortada duran gitar ya da klavye soloya katılır
+export async function lightSplit(ch, run, prog = () => {}) { const voc = await spleeter(ch, run, (f, e) => prog(f * 0.75, e)), r = residue(ch, { v: voc }).map((x) => Float32Array.from(x, (v) => v / 32767)), q = quickSplit(r, (f) => prog(0.75 + f * 0.25, 0)); for (let h = 0; h < 2; h++) for (let i = 0; i < r[h].length; i++) { const v = q.lead[h][i] + q.vocals[h][i]; q.lead[h][i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v; } return { vocals: voc, drums: q.drums, bass: q.bass, lead: q.lead }; }
 // Kalanı arka kanala koyar: back = miks - (diğerleri)
 export function residue(ch, st) { const n = ch[0].length, o = [new Int16Array(n), new Int16Array(n)], ks = Object.keys(st).filter((k) => k !== 'back'); for (let h = 0; h < 2; h++) for (let i = 0; i < n; i++) { let v = ch[h][i] * 32767; for (const k of ks) v -= st[k][h][i]; o[h][i] = v > 32767 ? 32767 : v < -32767 ? -32767 : Math.round(v); } return o; }

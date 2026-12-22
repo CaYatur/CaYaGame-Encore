@@ -14,7 +14,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (window) {
   'use strict';
 
-  var VERSION = '1.0.3';
+  var VERSION = '1.1.0';
   var listeners = {};
   function on(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return function () { off(ev, fn); }; }
   function off(ev, fn) { listeners[ev] = (listeners[ev] || []).filter(function (f) { return f !== fn; }); }
@@ -141,12 +141,12 @@
   var pending = {}; var seq = 0;
   var parentWin = window.parent && window.parent !== window ? window.parent : null;
 
-  function call(method, args) {
+  function call(method, args, transfer) {
     if (!inHub) return standalone(method, args || {});
     return new Promise(function (resolve, reject) {
       var id = ++seq;
       pending[id] = { resolve: resolve, reject: reject };
-      parentWin.postMessage({ cg: 1, id: id, m: method, a: args || {} }, '*');
+      parentWin.postMessage({ cg: 1, id: id, m: method, a: args || {} }, '*', transfer || []);
     });
   }
   function onMessage(e) {
@@ -291,6 +291,18 @@
     set: function (key, value) { state.storage[String(key)] = value; return call('storage.set', { key: String(key), value: value }); },
     remove: function (key) { delete state.storage[key]; return call('storage.remove', { key: String(key) }); },
     clear: function () { state.storage = {}; return call('storage.clear', {}); },
+  };
+
+  // Büyük dosyalar (ör. indirilen model): oyun çerçevesinde tarayıcının dosya önbelleği kapalıdır, bu yüzden site
+  // tarayıcıda oyuna ayrılmış bir yerde saklar. Sunucuya gitmez. put, verilen ArrayBuffer'ı devralır (kopya istersen slice ver).
+  var devFiles = function () { return typeof caches === 'undefined' ? Promise.reject(Object.assign(new Error('NO_FILES'), { code: 'NO_FILES' })) : caches.open('cg-dev-files'); };
+  var devUrl = function (k) { return 'https://files.invalid/' + encodeURIComponent(k); };
+  var files = {
+    get: function (key) { return call('files.get', { key: String(key) }); },
+    put: function (key, data) { var b = data instanceof ArrayBuffer ? data : ArrayBuffer.isView(data) ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : null; if (!b) return Promise.reject(Object.assign(new Error('BAD_DATA'), { code: 'BAD_DATA' })); return call('files.put', { key: String(key), data: b }, [b]); },
+    list: function () { return call('files.list', {}); },
+    remove: function (key) { return call('files.remove', { key: String(key) }); },
+    clear: function () { return call('files.clear', {}); },
   };
 
   // Ayrı kökende (game.cayadev.com'da) tarayıcının localStorage'ı kapalıdır. Oyun localStorage kullanıyorsa
@@ -496,6 +508,11 @@
   function standalone(method, a) {
     switch (method) {
       case 'storage.set': case 'storage.remove': case 'storage.clear': localPut(); return Promise.resolve(true);
+      case 'files.get': return devFiles().then(function (c) { return c.match(devUrl(a.key)); }).then(function (r) { return r ? r.arrayBuffer() : null; });
+      case 'files.put': return devFiles().then(function (c) { return c.put(devUrl(a.key), new Response(a.data, { headers: { 'content-length': String(a.data.byteLength) } })); }).then(function () { return true; });
+      case 'files.list': return devFiles().then(function (c) { return c.keys(); }).then(function (l) { return l.map(function (r) { return { key: decodeURIComponent(new URL(r.url).pathname.slice(1)) }; }); });
+      case 'files.remove': return devFiles().then(function (c) { return c.delete(devUrl(a.key)); });
+      case 'files.clear': return typeof caches === 'undefined' ? Promise.resolve(true) : caches.delete('cg-dev-files').then(function () { return true; });
       case 'lang.set': {
         var lang = matchLang(canonical(a.lang) || 'en', state.i18n.supported) || state.i18n.def;
         var chain = chainFor(lang, state.i18n.supported, state.i18n.def);
@@ -560,7 +577,7 @@
     get game() { return state.game; },
     get multiplayer() { return state.multiplayer; },
     player: player, i18n: i18n, t: function (k, v) { return i18n.t(k, v); },
-    storage: storage, save: save, scores: scores, achievements: achievements, rooms: rooms, ui: ui,
+    storage: storage, files: files, save: save, scores: scores, achievements: achievements, rooms: rooms, ui: ui,
     _internal: { formatMessage: formatMessage, flatten: flatten, pickLang: pickLang, chainFor: chainFor, canonical: canonical, handleEvent: handleEvent, state: state },
   };
 

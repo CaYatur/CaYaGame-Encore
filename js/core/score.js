@@ -1,6 +1,6 @@
 // Puanlama ve değerlendirme. Yalnızca duyulan zamanla çalışır, ekrana ve sese bağlı değildir.
-// Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur.
-export const RULES = { perfect: 0.025, good: 0.05, lift: 0.075, grace: 0.012, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
+// Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur. perfect ve good, notanın iki yanındaki paydır (sn).
+export const RULES = { perfect: 0.035, good: 0.08, lift: 0.1, grace: 0.012, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
 export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
 export const STARS = [0.1, 0.24, 0.42, 0.62, 0.84, 1.12];
 export class Judge {
@@ -24,7 +24,7 @@ export class Judge {
     this.down[l] = true; const L = this.lanes[l], g = RULES.good * this.k; let i = this.ptr[l]; if (!L) return null;
     while (i < L.length && L[i].st) i++; let n = L[i], w = n && (n.k === 1 ? RULES.lift * this.k : g);
     // iki nota da penceredeyse yakın olanı al
-    if (n && L[i + 1] && !L[i + 1].st && Math.abs(L[i + 1].t - t) < Math.abs(n.t - t) && Math.abs(L[i + 1].t - t) <= g && t - n.t > g * 0.6) { this.miss(n); n = L[i + 1]; }
+    if (n && L[i + 1] && !L[i + 1].st && Math.abs(L[i + 1].t - t) < Math.abs(n.t - t) && Math.abs(L[i + 1].t - t) <= g && t - n.t > g * 0.8) { this.miss(n); n = L[i + 1]; }
     if (n && Math.abs(t - n.t) <= w) { this.hit(n, t); return n; }
     this.empty++; const near = this.notes.length && this.t > this.notes[0].t - 2; if (this.o.strict && near) { this.breakStreak(t); } this.on('empty', { l, t }); return null;
   }

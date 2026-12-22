@@ -2,7 +2,7 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "encore",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": {
     "tr": "Encore",
     "en": "Encore"
@@ -358,8 +358,20 @@
   ],
   "permissions": [
     "fullscreen",
-    "gamepad"
+    "gamepad",
+    "hid"
   ],
+  "network": {
+    "connect": [
+      "https://raw.githubusercontent.com/CaYatur/CaYaGame-Encore/model/",
+      "https://huggingface.co/monteslu/htdemucs-web-onnx/",
+      "https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx/",
+      "https://*.hf.co"
+    ],
+    "assets": [
+      "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/"
+    ]
+  },
   "ageRating": "everyone",
   "credits": [
     {
@@ -385,6 +397,14 @@
         "en": "Model runtime"
       },
       "url": "https://github.com/microsoft/onnxruntime"
+    },
+    {
+      "name": "Spleeter (Deezer, MIT)",
+      "role": {
+        "tr": "Vokal ayırma modeli",
+        "en": "Vocal separation model"
+      },
+      "url": "https://github.com/deezer/spleeter"
     },
     {
       "name": "SwiftF0 (MIT)",

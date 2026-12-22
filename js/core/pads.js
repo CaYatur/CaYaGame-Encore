@@ -24,9 +24,9 @@ export function normalize(g, prev = []) {
 export const stamp = (ts, prev, now) => (ts > 0 && ts <= now + 1 ? Math.min(now, Math.max(ts, prev - 5)) : now);
 // Hazır yerleşimler: l5 beş şerit, l4 dört şerit, od coşku
 export const PRESETS = {
-  mix: { l5: [14, 12, 2, 3, 1], l4: [14, 12, 2, 1], od: [4, 5], pause: [9] },
-  face: { l5: [14, 12, 15, 2, 1], l4: [13, 14, 0, 1], od: [4, 5], pause: [9] },
-  trig: { l5: [6, 4, 0, 5, 7], l4: [6, 4, 5, 7], od: [2, 3], pause: [9] },
+  mix: { l5: [14, 15, 2, 3, 1], l4: [14, 15, 2, 1], od: [7], pause: [9] },
+  face: { l5: [14, 12, 15, 2, 1], l4: [13, 14, 0, 1], od: [7], pause: [9] },
+  trig: { l5: [6, 4, 0, 5, 7], l4: [6, 4, 5, 7], od: [2], pause: [9] },
 };
 export const samePad = (a, b) => ['l5', 'l4', 'od', 'pause'].every((k) => String(a[k]) === String(b[k]));
 /* Bir tuşu yeni yere atar. Aynı tuş başka bir şeritte, coşkuda ya da duraklatmada kullanılıyorsa ikisi yer değiştirir;

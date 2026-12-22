@@ -41,9 +41,9 @@ Sonra http://127.0.0.1:8160 adresini aç.
 
 | Kol | Xbox | PlayStation |
 |---|---|---|
-| Dört şerit | ← ↑ X B | ← ↑ □ ○ |
-| Beş şerit | ← ↑ X Y B | ← ↑ □ △ ○ |
-| Coşku | LB, RB | L1, R1 |
+| Dört şerit | ← → X B | ← → □ ○ |
+| Beş şerit | ← → X Y B | ← → □ △ ○ |
+| Coşku | RT | R2 |
 | Duraklat | Menu | Options |
 
 ## Kendi şarkın
@@ -52,11 +52,13 @@ Sonra http://127.0.0.1:8160 adresini aç.
 
 | | İndirme | Süre* | Ne yapar |
 |---|---|---|---|
-| Hızlı | yok | 0,6 dk | Modelsiz ayırma. Kaçırınca parça tam susmaz, vokal notaları kaba. |
+| Hızlı | 65 MB, bir kez | 1-2 dk | Vokali küçük bir modelle (Spleeter) ayırır, ekran kartı istemez. |
 | Normal | 151 MB, bir kez | 1,3 dk | HTDemucs ile dört kanal, nota düzeyinde vokal modeli. |
 | En iyi | 393 MB, bir kez | 5 dk | Vokal için ek bir model. Vokal sesi daha temiz. |
 
 *2 dk 47 sn'lik şarkı, dizüstü RTX 5070, indirme süresi hariç. Normal ve En iyi WebGPU ister.
+
+game.cayadev.com'da da üçü birden çalışır; site inen modelleri tarayıcıda saklar. Windows'ta Chrome dizüstünün zayıf ekran kartını seçebilir: hangi kartın çalışacağı ayırma seçeneklerinin altında yazar, `chrome://flags/#force-high-performance-gpu` ile değişir.
 
 Elinde ayrı kanallar varsa (vocals, drums, bass, other) hepsini birden seç, ayırma adımı atlanır.
 
@@ -79,6 +81,7 @@ Kod ve demo şarkılar [MIT](LICENSE). Tizemi ve Kovaru karakterleri (`assets/ti
 | [HTDemucs v4](https://huggingface.co/monteslu/htdemucs-web-onnx) | MIT | Oyuncu isteyince iner |
 | [Mel-Band RoFormer kara2 student](https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx) | Apache-2.0 | Oyuncu isteyince iner |
 | [Phoneme-informed note-level singing transcription](https://github.com/seyong92/phoneme-informed-note-level-singing-transcription) | MIT | `model` dalı |
+| [Spleeter](https://github.com/deezer/spleeter) | MIT | `model` dalı, oyuncu isteyince iner |
 | [SwiftF0](https://github.com/lars76/swift-f0) | MIT | `models` |
 | [Basic Pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 | `models` |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | `vendor/ort` |

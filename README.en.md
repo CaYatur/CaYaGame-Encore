@@ -41,9 +41,9 @@ Then open http://127.0.0.1:8160.
 
 | Controller | Xbox | PlayStation |
 |---|---|---|
-| Four lanes | ← ↑ X B | ← ↑ □ ○ |
-| Five lanes | ← ↑ X Y B | ← ↑ □ △ ○ |
-| Overdrive | LB, RB | L1, R1 |
+| Four lanes | ← → X B | ← → □ ○ |
+| Five lanes | ← → X Y B | ← → □ △ ○ |
+| Overdrive | RT | R2 |
 | Pause | Menu | Options |
 
 ## Your own songs
@@ -52,11 +52,13 @@ There are three ways. All of them run in the browser and the audio stays on your
 
 | | Download | Time* | What it does |
 |---|---|---|---|
-| Quick | none | 0.6 min | Separation without a model. A missed part is not fully silent and vocal notes are rough. |
+| Quick | 65 MB, once | 1-2 min | Separates the vocals with a small model (Spleeter) and needs no graphics card. |
 | Normal | 151 MB, once | 1.3 min | Four stems with HTDemucs and a note-level singing model. |
 | Best | 393 MB, once | 5 min | An extra model for the vocals. Cleaner vocal stem. |
 
 *A 2:47 song on a laptop RTX 5070, without the download time. Normal and Best need WebGPU.
+
+All three also work on game.cayadev.com, which keeps the downloaded models in the browser. On Windows, Chrome may pick a laptop's weaker graphics card: the card in use is shown under the options, and `chrome://flags/#force-high-performance-gpu` changes it.
 
 If you already have separate stems (vocals, drums, bass, other), choose them all at once and the separation step is skipped.
 
@@ -79,6 +81,7 @@ Code and demo songs are [MIT](LICENSE). The Tizemi and Kovaru characters (`asset
 | [HTDemucs v4](https://huggingface.co/monteslu/htdemucs-web-onnx) | MIT | Downloaded when the player asks |
 | [Mel-Band RoFormer kara2 student](https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx) | Apache-2.0 | Downloaded when the player asks |
 | [Phoneme-informed note-level singing transcription](https://github.com/seyong92/phoneme-informed-note-level-singing-transcription) | MIT | `model` branch |
+| [Spleeter](https://github.com/deezer/spleeter) | MIT | `model` branch, downloaded when the player asks |
 | [SwiftF0](https://github.com/lars76/swift-f0) | MIT | `models` |
 | [Basic Pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 | `models` |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | `vendor/ort` |
