@@ -301,6 +301,8 @@
  "own.session": "Şarkı sayfa kapanınca silinir",
  "net.list": "Konser listesi",
  "net.empty": "Liste boş. Herkes şarkı ekleyebilir, sırayla çalarsınız.",
+ "net.needSong": "Başlatmak için önce listeye bir şarkı ekleyin.",
+ "net.making": "Şarkı hazırlanıyor, listeye girince başlatabilirsiniz.",
  "net.add": "Listeye şarkı ekle",
  "net.gDemo": "Encore şarkıları",
  "net.file": "Dosyadan ekle",

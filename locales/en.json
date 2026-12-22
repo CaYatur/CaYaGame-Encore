@@ -301,6 +301,8 @@
  "own.session": "The song is kept until you close the page",
  "net.list": "Setlist",
  "net.empty": "The list is empty. Everyone can add songs and you play them in turn.",
+ "net.needSong": "Add a song to the list to start.",
+ "net.making": "The song is being prepared. You can start once it is on the list.",
  "net.add": "Add a song to the list",
  "net.gDemo": "Encore songs",
  "net.file": "Add from a file",
