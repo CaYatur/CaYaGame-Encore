@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0b0b0d">
+<title>Encore</title>
+<meta name="description" content="Şarkıyı kanal kanal çaldığın ritim oyunu: vokal, solo, bas, davul.">
+<link rel="icon" href="assets/img/icon-64.png">
+<link rel="stylesheet" href="css/style.css">
+<!-- game.cayadev.com üzerinde SDK sitenin kendisinden gelir; başka yerde vendor/ içindeki kopya kullanılır. -->
+<script src="/sdk/v1/cayagame.js"></script>
+<script>if (!window.CaYaGame) document.write('<script src="vendor/cayagame.js"><\/script>');</script>
+<script src="vendor/three.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div id="app"><canvas id="view" tabindex="-1"></canvas><div id="hud" hidden></div><div id="ui"></div></div>
+<div id="boot"><i></i></div>
+</body>
+</html>

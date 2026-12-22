@@ -1,0 +1,64 @@
+// Puanlama ve değerlendirme. Yalnızca duyulan zamanla çalışır, ekrana ve sese bağlı değildir.
+// Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur.
+export const RULES = { perfect: 0.025, good: 0.05, lift: 0.075, grace: 0.012, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
+export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
+export const STARS = [0.1, 0.24, 0.42, 0.62, 0.84, 1.12];
+export class Judge {
+  // chart: {lanes, notes, od, solos}, o: {part, beats, window (çarpan), strict (boş basış seriyi bozar)}
+  constructor(chart, o = {}) {
+    this.o = o; this.on = o.on || (() => {}); this.k = o.window || 1; this.maxMul = MAXMUL[o.part] || 4; this.beats = o.beats || [0, 0.5];
+    this.notes = chart.notes.filter((n) => n.t >= (o.from ?? -1) && n.t < (o.to ?? 1e9)).map((n, i) => ({ ...n, i, st: 0 })); // st: 0 bekliyor, 1 vuruldu, 2 kaçtı
+    this.lanes = Array.from({ length: chart.lanes }, () => []); this.notes.forEach((n) => this.lanes[n.l].push(n)); this.ptr = this.lanes.map(() => 0); this.held = this.lanes.map(() => null); this.down = this.lanes.map(() => false);
+    this.phr = (chart.od || []).map((p, i) => { const a = this.notes.filter((n) => n.od === i); return p && a.length ? { a: p[0], b: p[1], left: a.length, dead: 0 } : null; });
+    this.solos = (chart.solos || []).map(([a, b]) => ({ a, b, n: this.notes.filter((n) => n.t >= a - 0.01 && n.t < b - 0.01).length, hit: 0, open: 0, done: 0 })).filter((s) => s.n);
+    this.score = 0; this.streak = 0; this.best = 0; this.hits = 0; this.perf = 0; this.misses = 0; this.empty = 0; this.od = 0; this.odOn = 0; this.odGot = 0; this.t = -9; this.err = []; this.cut = -1; this.muted = false; this.noOd = 0;
+    this.ideal = o.ideal ?? idealScore(this.notes, this);
+  }
+  get mul() { return Math.min(this.maxMul, 1 + Math.floor(this.streak / RULES.streakStep)); }
+  get stars() { const f = this.score / Math.max(1, this.ideal); let i = 0; while (i < STARS.length && f >= STARS[i]) i++; return i; }
+  get starPos() { const f = this.score / Math.max(1, this.ideal), i = this.stars; if (i >= 6) return 6; const a = i ? STARS[i - 1] : 0; return i + (f - a) / (STARS[i] - a); }
+  get acc() { return this.notes.length ? this.hits / this.notes.length : 0; }
+  spb(t) { const b = this.beats; let lo = 0, hi = b.length - 1; if (hi < 1) return 0.5; t = Math.max(b[0], Math.min(b[hi] - 0.001, t)); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m] <= t) lo = m; else hi = m; } return b[lo + 1] - b[lo]; }
+  add(p) { this.score += p * this.mul * (this.odOn ? 2 : 1); }
+  press(l, t) {
+    this.down[l] = true; const L = this.lanes[l], g = RULES.good * this.k; let i = this.ptr[l]; if (!L) return null;
+    while (i < L.length && L[i].st) i++; let n = L[i], w = n && (n.k === 1 ? RULES.lift * this.k : g);
+    // iki nota da penceredeyse yakın olanı al
+    if (n && L[i + 1] && !L[i + 1].st && Math.abs(L[i + 1].t - t) < Math.abs(n.t - t) && Math.abs(L[i + 1].t - t) <= g && t - n.t > g * 0.6) { this.miss(n); n = L[i + 1]; }
+    if (n && Math.abs(t - n.t) <= w) { this.hit(n, t); return n; }
+    this.empty++; const near = this.notes.length && this.t > this.notes[0].t - 2; if (this.o.strict && near) { this.breakStreak(t); } this.on('empty', { l, t }); return null;
+  }
+  release(l, t) {
+    this.down[l] = false; const h = this.held[l]; if (h) this.endHold(h, t);
+    const L = this.lanes[l]; let i = this.ptr[l]; while (i < L.length && L[i].st) i++; const n = L[i]; if (n && n.k === 1 && Math.abs(t - n.t) <= RULES.lift * this.k) this.hit(n, t);
+  }
+  hit(n, t) {
+    const d = t - n.t, p = Math.abs(d) <= RULES.perfect * this.k || n.k === 1; n.st = 1; n.q = p ? 2 : 1; n.dt = d; this.hits++; if (p) this.perf++; if (n.k !== 1) this.err.push(d); this.streak++; this.best = Math.max(this.best, this.streak);
+    this.add(RULES.base * (p ? RULES.perfectMul : 1)); this.muted = false; this.cut = -1;
+    if (n.d > 0) { this.held[n.l] = n; n.from = Math.max(n.t, t); n.paid = n.t; n.hold = 1; }
+    const s = this.solos.find((x) => n.t >= x.a - 0.01 && n.t < x.b - 0.01); if (s) s.hit++;
+    if (n.od >= 0) { const q = this.phr[n.od]; if (q && !q.dead && --q.left === 0) { q.done = 1; this.od = Math.min(RULES.odBars, this.od + 1); this.odGot++; this.on('phrase', { i: n.od, ok: 1, n }); } }
+    this.on('hit', { n, d, p, mul: this.mul });
+    if (this.streak % RULES.streakStep === 0 && this.streak <= (this.maxMul - 1) * RULES.streakStep) this.on('mul', { m: this.mul }); if (this.streak === 50 || (this.streak && this.streak % 100 === 0)) this.on('streak', { s: this.streak });
+  }
+  breakStreak() { const s = this.streak; this.streak = 0; if (s >= 10) this.on('break', { s }); }
+  miss(n) { n.st = 2; this.misses++; this.breakStreak(); this.muted = true; if (n.od >= 0) { const q = this.phr[n.od]; if (q && !q.dead && !q.done) { q.dead = 1; this.on('phrase', { i: n.od, ok: 0 }); } } this.on('miss', { n }); }
+  endHold(n, t) { const l = n.l, end = n.t + n.d; this.pay(n, Math.min(t, end)); this.held[l] = null; n.hold = 0; if (t < end - RULES.release) { n.drop = t; this.cut = end; this.on('drop', { n, t }); } else { this.pay(n, end); n.full = 1; this.on('held', { n }); } }
+  pay(n, t) { if (t <= n.paid) return; this.add(RULES.susBeat * (t - n.paid) / this.spb(n.paid)); n.paid = t; }
+  overdrive(t) { if (this.odOn || this.od < 1 || this.noOd) return false; this.odOn = 1; this.odT = t; this.on('od', { on: 1 }); return true; }
+  // t: duyulan zaman. Çizim karesinde çağrılır; girişler kendi zamanıyla önce işlenir.
+  advance(t) {
+    const dt = Math.max(0, t - this.t); this.t = t;
+    for (let l = 0; l < this.lanes.length; l++) { const L = this.lanes[l]; let i = this.ptr[l]; while (i < L.length) { const n = L[i]; if (!n.st) { const w = (n.k === 1 ? RULES.lift : RULES.good) * this.k + RULES.grace; if (t - n.t > w) this.miss(n); else break; } i++; } this.ptr[l] = i; const h = this.held[l]; if (h) { if (t >= h.t + h.d) this.endHold(h, h.t + h.d); else this.pay(h, t); } }
+    if (this.odOn) { this.od -= dt / (this.spb(t) * RULES.odBeats); if (this.od <= 0) { this.od = 0; this.odOn = 0; this.on('od', { on: 0 }); } }
+    for (const s of this.solos) { if (!s.open && t >= s.a - 0.6) { s.open = 1; this.on('solo', { on: 1, s }); } if (!s.done && t >= s.b + 0.05) { s.done = 1; const f = s.hit / s.n, b = f >= 0.6 ? Math.round(s.hit * RULES.soloNote * (f >= 1 ? 2 : f)) : 0; this.score += b; s.bonus = b; this.on('solo', { on: 0, s, f, b }); } }
+  }
+  // çalınan kanal şu an duyulmalı mı
+  get open() { return !(this.muted || (this.cut > 0 && this.t < this.cut)); }
+  result() { const e = this.err, m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
+}
+// Aşırı yük kullanmadan kusursuz çalınışın puanı; yıldız eşikleri buna oranlanır
+export function idealScore(notes, j) { let s = 0, st = 0; const mm = j.maxMul; for (const n of notes) { st++; const m = Math.min(mm, 1 + Math.floor(st / RULES.streakStep)); s += (RULES.base * RULES.perfectMul + (n.d ? RULES.susBeat * n.d / j.spb(n.t) : 0)) * m; } return s; }
+// Kusursuz çalıcı: testler, gösteri modu ve menü sahnesi için
+export class Bot { constructor(j, o = {}) { this.j = j; this.skill = o.skill ?? 1; this.jit = o.jitter ?? 0; this.od = o.od ?? true; const r = o.rnd || Math.random; this.q = []; j.notes.forEach((n) => { if (this.skill < 1 && r() > this.skill) return; const t = n.t + (r() + r() - 1) * this.jit; if (n.k === 1) { this.q.push([t, 1, n.l, n]); return; } this.q.push([t, 0, n.l, n]); this.q.push([n.d ? n.t + n.d + 0.001 : t + 0.05, 1, n.l, n]); }); this.q.sort((a, b) => a[0] - b[0] || b[1] - a[1]); this.i = 0; }
+  step(t, act) { while (this.i < this.q.length && this.q[this.i][0] <= t) { const [k, up, l] = this.q[this.i++]; if (act) act(up ? 'up' : 'down', l, k); else if (up) this.j.release(l, k); else this.j.press(l, k); } if (this.od && !this.j.odOn && this.j.od >= 2) this.j.overdrive(t); } }

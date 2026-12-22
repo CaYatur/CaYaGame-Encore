@@ -1,0 +1,385 @@
+{
+  "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
+  "format": 1,
+  "id": "encore",
+  "version": "1.0.0",
+  "name": {
+    "tr": "Encore",
+    "en": "Encore"
+  },
+  "summary": {
+    "tr": "Sahneye çık, parçanı seç, notaları vur. Vokal, solo, bas ya da davulu gerçekten sen çalarsın: kaçırınca susar, vurunca geri gelir.",
+    "en": "Take the stage, pick a part and hit the notes. You really play the vocals, lead, bass or drums: miss and it goes silent, hit and it comes back."
+  },
+  "descriptionFiles": {
+    "tr": "ABOUT.tr.md",
+    "en": "ABOUT.en.md"
+  },
+  "genre": "Müzik",
+  "tags": [
+    "müzik",
+    "ritim",
+    "3d",
+    "çok oyunculu",
+    "arkadaşlarla",
+    "konser"
+  ],
+  "languages": {
+    "default": "tr",
+    "supported": [
+      "tr",
+      "en"
+    ],
+    "files": "locales/{lang}.json"
+  },
+  "root": ".",
+  "entry": "index.html",
+  "multiplayer": {
+    "mode": "optional",
+    "minPlayers": 2,
+    "maxPlayers": 4,
+    "publicRooms": true,
+    "privateRooms": true,
+    "quickJoin": true,
+    "lobby": "hub",
+    "chat": true,
+    "spectators": false,
+    "lateJoin": true,
+    "modes": [
+      {
+        "id": "band",
+        "name": {
+          "tr": "Grup",
+          "en": "Band"
+        },
+        "maxPlayers": 4
+      }
+    ]
+  },
+  "identity": {
+    "nameField": true,
+    "avatarField": false
+  },
+  "leaderboards": [
+    {
+      "id": "career",
+      "name": {
+        "tr": "Toplam puan",
+        "en": "Total score"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 1000000000
+    },
+    {
+      "id": "stars",
+      "name": {
+        "tr": "Yıldızlar",
+        "en": "Stars"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 1000
+    },
+    {
+      "id": "streak",
+      "name": {
+        "tr": "En uzun seri",
+        "en": "Longest streak"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 100000
+    },
+    {
+      "id": "band",
+      "name": {
+        "tr": "En iyi grup puanı",
+        "en": "Best band score"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 100000000
+    },
+    {
+      "id": "daily-best",
+      "name": {
+        "tr": "Günün parçası",
+        "en": "Song of the day"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 100000000
+    },
+    {
+      "id": "notes",
+      "name": {
+        "tr": "Vurulan nota",
+        "en": "Notes hit"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 100000000
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first-song",
+      "name": {
+        "tr": "İlk konser",
+        "en": "First gig"
+      },
+      "description": {
+        "tr": "Bir şarkıyı bitir.",
+        "en": "Finish a song."
+      },
+      "hidden": false
+    },
+    {
+      "id": "five-stars",
+      "name": {
+        "tr": "Beş yıldız",
+        "en": "Five stars"
+      },
+      "description": {
+        "tr": "Bir parçada beş yıldız al.",
+        "en": "Earn five stars on a part."
+      },
+      "hidden": false
+    },
+    {
+      "id": "gold-stars",
+      "name": {
+        "tr": "Altın yıldız",
+        "en": "Gold stars"
+      },
+      "description": {
+        "tr": "Demo bir şarkıda altın yıldızlara ulaş.",
+        "en": "Reach gold stars on a demo song."
+      },
+      "hidden": false
+    },
+    {
+      "id": "full-combo",
+      "name": {
+        "tr": "Eksiksiz",
+        "en": "Full combo"
+      },
+      "description": {
+        "tr": "Hiç nota kaçırmadan bir şarkı bitir.",
+        "en": "Finish a song without missing a note."
+      },
+      "hidden": false
+    },
+    {
+      "id": "perfect",
+      "name": {
+        "tr": "Kusursuz",
+        "en": "Flawless"
+      },
+      "description": {
+        "tr": "Bütün notaları kusursuz vur.",
+        "en": "Hit every note perfectly."
+      },
+      "hidden": false
+    },
+    {
+      "id": "streak-500",
+      "name": {
+        "tr": "Durdurulamaz",
+        "en": "Unstoppable"
+      },
+      "description": {
+        "tr": "500 notalık seri yap.",
+        "en": "Reach a 500 note streak."
+      },
+      "hidden": false
+    },
+    {
+      "id": "expert",
+      "name": {
+        "tr": "Usta eller",
+        "en": "Expert hands"
+      },
+      "description": {
+        "tr": "Uzman zorlukta dört yıldız al.",
+        "en": "Earn four stars on Expert."
+      },
+      "hidden": false
+    },
+    {
+      "id": "all-songs",
+      "name": {
+        "tr": "Bütün gece",
+        "en": "All night long"
+      },
+      "description": {
+        "tr": "Her demo şarkıda bir parçadan üç yıldız al.",
+        "en": "Earn three stars on a part of every demo song."
+      },
+      "hidden": false
+    },
+    {
+      "id": "daily",
+      "name": {
+        "tr": "Günün parçası",
+        "en": "Song of the day"
+      },
+      "description": {
+        "tr": "Günün parçasını çal.",
+        "en": "Play the song of the day."
+      },
+      "hidden": false
+    },
+    {
+      "id": "setlist",
+      "name": {
+        "tr": "Konser listesi",
+        "en": "Setlist"
+      },
+      "description": {
+        "tr": "Üç şarkılık bir listeyi bitir.",
+        "en": "Finish a setlist of three songs."
+      },
+      "hidden": false
+    },
+    {
+      "id": "own-song",
+      "name": {
+        "tr": "Kendi şarkım",
+        "en": "My own song"
+      },
+      "description": {
+        "tr": "Eklediğin bir şarkıyı çal.",
+        "en": "Play a song you added."
+      },
+      "hidden": false
+    },
+    {
+      "id": "local-band",
+      "name": {
+        "tr": "Aynı odada",
+        "en": "Same room"
+      },
+      "description": {
+        "tr": "Aynı ekranda bir arkadaşınla çal.",
+        "en": "Play with a friend on one screen."
+      },
+      "hidden": false
+    },
+    {
+      "id": "online-band",
+      "name": {
+        "tr": "Uzaktan grup",
+        "en": "Distant band"
+      },
+      "description": {
+        "tr": "Çevrimiçi bir grupla şarkı bitir.",
+        "en": "Finish a song with an online band."
+      },
+      "hidden": false
+    },
+    {
+      "id": "notes-10000",
+      "name": {
+        "tr": "On bin nota",
+        "en": "Ten thousand notes"
+      },
+      "description": {
+        "tr": "Toplam 10.000 nota vur.",
+        "en": "Hit 10,000 notes in total."
+      },
+      "hidden": false
+    }
+  ],
+  "cloudSave": false,
+  "media": {
+    "icon": "assets/img/icon-512.png",
+    "cover": "assets/img/cover.webp",
+    "screenshots": [
+      "assets/img/shot-1.webp",
+      "assets/img/shot-2.webp",
+      "assets/img/shot-3.webp",
+      "assets/img/shot-4.webp",
+      "assets/img/shot-5.webp"
+    ],
+    "accent": "#dc2626"
+  },
+  "display": {
+    "orientation": "any",
+    "background": "#0b0b0d"
+  },
+  "input": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "permissions": [
+    "fullscreen",
+    "gamepad"
+  ],
+  "ageRating": "everyone",
+  "credits": [
+    {
+      "name": "Çağan Turgut (CaYaDev)",
+      "role": {
+        "tr": "Yapım, şarkılar",
+        "en": "Made by, songs"
+      },
+      "url": "https://cayadev.com"
+    },
+    {
+      "name": "three.js (MIT)",
+      "role": {
+        "tr": "3D çizim kütüphanesi",
+        "en": "3D rendering library"
+      },
+      "url": "https://threejs.org"
+    },
+    {
+      "name": "ONNX Runtime Web (MIT)",
+      "role": {
+        "tr": "Model çalıştırıcı",
+        "en": "Model runtime"
+      },
+      "url": "https://github.com/microsoft/onnxruntime"
+    },
+    {
+      "name": "SwiftF0 (MIT)",
+      "role": {
+        "tr": "Ses perdesi modeli",
+        "en": "Pitch model"
+      },
+      "url": "https://github.com/lars76/swift-f0"
+    },
+    {
+      "name": "Basic Pitch (Spotify, Apache-2.0)",
+      "role": {
+        "tr": "Çok sesli nota modeli",
+        "en": "Polyphonic note model"
+      },
+      "url": "https://github.com/spotify/basic-pitch"
+    },
+    {
+      "name": "Geist (Vercel, SIL OFL 1.1)",
+      "role": {
+        "tr": "Yazı tipi",
+        "en": "Typeface"
+      },
+      "url": "https://vercel.com/font"
+    }
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/CaYatur/CaYaGame-Encore",
+  "releaseNotes": {
+    "tr": "İlk sürüm: altı özgün şarkı, beş parça, dört zorluk, alıştırma, düzenleyici, kendi şarkın, aynı ekranda ve çevrimiçi 4 oyuncu.",
+    "en": "First release: six original songs, five parts, four difficulties, practice, editor, your own songs, 4 players on one screen or online."
+  }
+}

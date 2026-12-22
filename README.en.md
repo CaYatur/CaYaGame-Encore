@@ -1,0 +1,75 @@
+[Türkçe](README.md) · **English**
+
+# Encore
+
+![Encore](assets/img/cover.webp)
+
+A rhythm game where you play one part of the band on stage. Pick vocals, lead, bass or drums: your part sounds while you hit and really goes silent when you miss.
+
+It runs in the browser with nothing to install.
+
+## What is in it
+
+- Six full songs written for this game, on six different stages.
+- Five parts (vocals, lead, bass, drums, Best of) and four difficulties. Expert has five lanes.
+- Setlists, a song of the day, stars.
+- Practice with section loops and speeds down to 50%. The pitch stays the same.
+- 2 to 4 players on one screen. Online bands in the game.cayadev.com version.
+- Your own songs: choose an audio file and the game splits it and writes the notes. Lyrics as LRC or plain text are optional.
+- A chart editor on top of the waveform: add, move, stretch, delete. Chart files contain no audio.
+- Keyboard, gamepad, DualSense vibration and touch. Keys can be changed.
+- Separate audio and video latency, colour-blind friendly lanes, reduced motion.
+
+## Running it
+
+It works on GitHub Pages as is. To try it on your computer:
+
+```
+node server.mjs
+```
+
+Then open http://127.0.0.1:8160.
+
+## Keys
+
+| | Single player | Shared keyboard, left | Shared keyboard, right |
+|---|---|---|---|
+| Lanes | D F J K (L) | A S D F (G) | J K L ; (') |
+| Overdrive | Space | Q | P |
+
+## Your own songs
+
+There are three ways. All of them run in the browser and the audio is never sent anywhere.
+
+| | Download | Time* | What it does |
+|---|---|---|---|
+| Quick | none | 0.6 min | Separation without a model. A missed part is not fully silent and vocal notes are rough. |
+| Normal | 151 MB, once | 1.3 min | Four stems with HTDemucs and a note-level singing model. |
+| Best | 393 MB, once | 5 min | An extra model for the vocals. Cleaner vocal stem. |
+
+*A 2:47 song on a laptop RTX 5070, without the download time. Normal and Best need WebGPU.
+
+If you already have separate stems (vocals, drums, bass, other), choose them all at once and the separation step is skipped.
+
+## For developers
+
+- `npm test`: tests for the chart generator, scoring, time stretching, lyric alignment and the editor.
+- `npm run songs`: renders the demo songs again from their sources (`tools/songs`, needs ffmpeg).
+- There is no build step. `REPO` in `js/config.js` decides which repository the vocal model is loaded from on a custom domain.
+
+## Licence
+
+Code and demo songs are [MIT](LICENSE). Models and libraries used:
+
+| | Licence | Where |
+|---|---|---|
+| [HTDemucs v4](https://huggingface.co/monteslu/htdemucs-web-onnx) | MIT | Downloaded when the player asks |
+| [Mel-Band RoFormer kara2 student](https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx) | Apache-2.0 | Downloaded when the player asks |
+| [Phoneme-informed note-level singing transcription](https://github.com/seyong92/phoneme-informed-note-level-singing-transcription) | MIT | `model` branch |
+| [SwiftF0](https://github.com/lars76/swift-f0) | MIT | `models` |
+| [Basic Pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 | `models` |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | `vendor/ort` |
+| [three.js](https://threejs.org) | MIT | `vendor` |
+| [Geist](https://vercel.com/font) | SIL OFL 1.1 | `assets/fonts` |
+
+Only use recordings you have the rights to.

@@ -1,0 +1,75 @@
+**Türkçe** · [English](README.en.md)
+
+# Encore
+
+![Encore](assets/img/cover.webp)
+
+Sahnedeki grubun bir parçasını çaldığın ritim oyunu. Vokal, solo, bas ya da davulu seç: vurduğun sürece parçan duyulur, kaçırınca gerçekten susar.
+
+Tarayıcıda çalışır, kurulum gerekmez.
+
+## Neler var
+
+- Bu oyun için bestelenmiş altı tam şarkı, altı ayrı sahne.
+- Beş parça (vokal, solo, bas, davul, En iyisi) ve dört zorluk. Uzman beş şeritli.
+- Konser listesi, günün parçası, yıldızlar.
+- Alıştırma: bölüm döngüsü ve %50'ye kadar yavaşlatma. Perde değişmez.
+- Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde çevrimiçi grup.
+- Kendi şarkın: ses dosyasını seç, oyun kanallarına ayırıp notalarını çıkarsın. İstersen LRC ya da düz metin söz ekle.
+- Nota düzenleyici: dalga biçimi üstünde ekle, taşı, uzat, sil. Nota dosyası ses içermez.
+- Klavye, oyun kolu, DualSense titreşimi ve dokunmatik ekran. Tuşlar değiştirilebilir.
+- Ses ve görüntü için ayrı gecikme ayarı, renk körlüğüne uygun şeritler, azaltılmış hareket.
+
+## Çalıştırma
+
+GitHub Pages'ta doğrudan çalışır. Bilgisayarında denemek için:
+
+```
+node server.mjs
+```
+
+Sonra http://127.0.0.1:8160 adresini aç.
+
+## Tuşlar
+
+| | Tek oyuncu | Aynı klavyede sol | Aynı klavyede sağ |
+|---|---|---|---|
+| Şeritler | D F J K (L) | A S D F (G) | J K L ; (') |
+| Coşku | Boşluk | Q | P |
+
+## Kendi şarkın
+
+Üç yol var. Hepsi tarayıcıda çalışır, ses hiçbir yere gönderilmez.
+
+| | İndirme | Süre* | Ne yapar |
+|---|---|---|---|
+| Hızlı | yok | 0,6 dk | Modelsiz ayırma. Kaçırınca parça tam susmaz, vokal notaları kaba. |
+| Normal | 151 MB, bir kez | 1,3 dk | HTDemucs ile dört kanal, nota düzeyinde vokal modeli. |
+| En iyi | 393 MB, bir kez | 5 dk | Vokal için ek bir model. Vokal sesi daha temiz. |
+
+*2 dk 47 sn'lik şarkı, dizüstü RTX 5070, indirme süresi hariç. Normal ve En iyi WebGPU ister.
+
+Elinde ayrı kanallar varsa (vocals, drums, bass, other) hepsini birden seç, ayırma adımı atlanır.
+
+## Geliştiriciler için
+
+- `npm test`: nota üreteci, puanlama, yavaşlatma, söz oturtma ve düzenleyici testleri.
+- `npm run songs`: demo şarkıları kaynaklarından yeniden üretir (`tools/songs`, ffmpeg gerekir).
+- Derleme adımı yok. `js/config.js` içindeki `REPO`, özel alan adında vokal modelinin hangi depodan ineceğini belirler.
+
+## Lisans
+
+Kod ve demo şarkılar [MIT](LICENSE). Kullanılan modeller ve kitaplıklar:
+
+| | Lisans | Nerede |
+|---|---|---|
+| [HTDemucs v4](https://huggingface.co/monteslu/htdemucs-web-onnx) | MIT | Oyuncu isteyince iner |
+| [Mel-Band RoFormer kara2 student](https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx) | Apache-2.0 | Oyuncu isteyince iner |
+| [Phoneme-informed note-level singing transcription](https://github.com/seyong92/phoneme-informed-note-level-singing-transcription) | MIT | `model` dalı |
+| [SwiftF0](https://github.com/lars76/swift-f0) | MIT | `models` |
+| [Basic Pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 | `models` |
+| [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | `vendor/ort` |
+| [three.js](https://threejs.org) | MIT | `vendor` |
+| [Geist](https://vercel.com/font) | SIL OFL 1.1 | `assets/fonts` |
+
+Kendi şarkılarını yalnızca hakkına sahip olduğun kayıtlarla kullan.

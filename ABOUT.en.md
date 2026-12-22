@@ -1,0 +1,21 @@
+The lights go down and the crowd is waiting. In Encore you play one part of the band on stage. Your part sounds as long as you hit the notes, really goes silent when you miss, and comes back on the next good hit.
+
+## How to play
+
+Press the lane key when a note reaches the line. Hold long notes until they end. Every ten notes raises the multiplier. Hit every white note in a phrase to fill overdrive, then start it to double your score.
+
+- **Parts:** vocals, lead, bass, drums, and Best of, which moves to whichever instrument leads each section.
+- **Difficulties:** easy, medium, hard and a five lane expert.
+
+## What is in it
+
+- Six full songs written for this game, each with its own stage.
+- Setlists, a song of the day, and practice with section loops and slower speeds.
+- Add your own song and the game writes the notes. The audio never leaves your browser.
+- A chart editor with import and export.
+
+## With friends
+
+Up to four players on one screen with a keyboard and gamepads. If you are apart, open a room: everyone plays a part on their own device and the scores add up live.
+
+Play with a keyboard, gamepad or touch screen. On wireless headphones, run the latency setup in the settings first.

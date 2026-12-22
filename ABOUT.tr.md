@@ -1,0 +1,21 @@
+Işıklar sönüyor, seyirci bekliyor. Encore'da sahnedeki grubun bir parçasını sen çalarsın. Notaları vurdukça parçan duyulur, kaçırınca gerçekten susar, bir sonraki doğru vuruşta geri gelir.
+
+## Nasıl oynanır
+
+Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar tut. Her on notada çarpan artar. Beyaz notaların hepsini vurursan coşku dolar, başlattığında puanın ikiye katlanır.
+
+- **Parçalar:** Vokal, solo, bas, davul ve her bölümde öne çıkan çalgıya geçen En iyisi.
+- **Zorluklar:** Kolay, orta, zor ve beş şeritli uzman.
+
+## Neler var
+
+- Bu oyun için bestelenmiş altı tam şarkı, her birinin kendi sahnesi.
+- Konser listesi, günün parçası, bölümü döngüye alıp yavaşlatabildiğin alıştırma.
+- Kendi şarkını ekle, oyun notalarını çıkarsın. Ses tarayıcından çıkmaz.
+- Notaları elle düzelttiğin, dosyaya verip aldığın düzenleyici.
+
+## Arkadaşlarınla
+
+Aynı ekranda dört kişiye kadar, klavye ve oyun kollarıyla çalın. Uzaktaysanız oda açın: herkes kendi cihazında bir parça çalar, puanlar canlı toplanır.
+
+Klavye, oyun kolu ve dokunmatik ekranla oynanır. Kablosuz kulaklık kullanıyorsan önce ayarlardan gecikme ayarını yap.
