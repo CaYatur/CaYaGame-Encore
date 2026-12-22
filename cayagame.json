@@ -2,7 +2,7 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "encore",
-  "version": "1.10.4",
+  "version": "1.10.5",
   "name": {
     "tr": "Encore",
     "en": "Encore"

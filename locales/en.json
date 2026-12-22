@@ -448,8 +448,11 @@
  "own.dlSite": "{n} MB, downloaded once each time you open the page",
  "own.rough": "The models could not be downloaded, so the notes are rough. Check your connection and try again.",
  "own.fell": "The large model did not run on this device, so the song was split with the small one",
- "ds.ask": "DualSense is connected, but the browser has not turned on vibration.",
- "ds.go": "Turn on vibration",
+ "ds.title": "{n} detected",
+ "ds.ask": "Connect the controller to get vibration. Pick it in the window that opens and press Connect.",
+ "ds.go": "Connect controller",
+ "ds.no": "Not now",
+ "ds.hand": "The browser does not accept this from a controller. Click the button with the mouse or press Enter on the keyboard.",
  "own.card": "This will run on: {n}.",
  "own.cardWeak": "If your computer has a stronger card, open this address, choose Enabled and restart the browser. Both this and the game get faster:"
 }

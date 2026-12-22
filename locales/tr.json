@@ -448,8 +448,11 @@
  "own.dlSite": "{n} MB, sayfa açıldıkça bir kez iner",
  "own.rough": "Modeller inemedi, notalar kaba çıkarıldı. İnternetini kontrol edip yeniden dene.",
  "own.fell": "Büyük model bu cihazda çalışmadı, şarkı hafif modelle ayrıldı",
- "ds.ask": "DualSense bağlı ama tarayıcı titreşimi açmadı.",
- "ds.go": "Titreşimi aç",
+ "ds.title": "{n} algılandı",
+ "ds.ask": "Titreşim için kolu bağla. Açılan pencerede kolunu seçip \"Bağlan\"a bas.",
+ "ds.go": "Kolu bağla",
+ "ds.no": "Şimdi değil",
+ "ds.hand": "Tarayıcı bunu koldan kabul etmiyor. Düğmeye fareyle tıkla ya da klavyede Enter'a bas.",
  "own.card": "Ayırma şu kartta çalışacak: {n}.",
  "own.cardWeak": "Bilgisayarında daha güçlü bir kart varsa bu adresi açıp Enabled seç, sonra tarayıcıyı yeniden başlat. Hem ayırma hem oyun hızlanır:"
 }
