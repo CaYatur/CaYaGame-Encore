@@ -1,15 +1,16 @@
-// Tizemi'yi sahnedeki solist yapar: modeli bir kez yükler, gruptaki diğerleriyle aynı arayüzü sunar.
-import { load, vowelOf } from './tizemi.js';
+// Tizemi ya da Kovaru'yu sahnedeki solist yapar: modeli bir kez yükler, gruptaki diğerleriyle aynı arayüzü sunar.
+import { load, vowelOf } from './tizemi.js'; import { load as loadKovaru } from './kovaru.js';
 import { settings } from '../core/store.js'; import { ROOT } from '../config.js';
 const T = window.THREE, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
+export const STARS = { tizemi: { load, h: 0.97 }, kovaru: { load: loadKovaru, h: 0.95 } }, starId = () => (Object.hasOwn(STARS, settings.star) ? settings.star : 'tizemi');
 export const OUTFITS = ['sahne', 'gece', 'gunduz', 'neon', 'altin'], BY_LOOK = { arena: 'sahne', train: 'gece', dust: 'altin', kilim: 'sahne', zero: 'neon', shore: 'gunduz' };
 export const starOn = () => settings.singer !== 'toy', outfit = (look) => (OUTFITS.includes(settings.singer) ? settings.singer : BY_LOOK[look] || 'sahne');
 const cache = {}, ready = {};
-export const starNow = (light) => ready[light ? 1 : 0] || null;
-export function starLoad(light) { const k = light ? 1 : 0; return (cache[k] ||= load(T, ROOT + 'assets/tizemi/', { light, linear: 1 }).then((e) => (ready[k] = e)).catch((e) => { delete cache[k]; throw e; })); }
+export const starNow = (light) => ready[starId() + (light ? 1 : 0)] || null;
+export function starLoad(light) { const id = starId(), k = id + (light ? 1 : 0); return (cache[k] ||= STARS[id].load(T, ROOT + `assets/${id}/`, { light, linear: 1 }).then((e) => { e.id = id; return (ready[k] = e); }).catch((e) => { delete cache[k]; throw e; })); }
 const _k = new T.Color(), _r = new T.Color(), _g = new T.Vector3();
 export class Star {
-  constructor(ez, look, shadow) { this.ez = ez; this.part = 'vocals'; this.look = look; this.g = new T.Group(); this.home = new T.Vector3(); this.yaw = 0; this.sad = 0; this.lt = null; ez.root.scale.setScalar(0.97); ez.root.traverse((o) => { if (o.isMesh) o.castShadow = shadow && !ez.outs.includes(o) && o.material !== ez.m.goz && o.material !== ez.m.agiz && o.material !== ez.m.cam; }); this.g.add(ez.root); this.dress(); ez.reset(); }
+  constructor(ez, look, shadow) { this.ez = ez; this.part = 'vocals'; this.look = look; this.g = new T.Group(); this.home = new T.Vector3(); this.yaw = 0; this.sad = 0; this.lt = null; ez.root.scale.setScalar(STARS[ez.id].h); ez.root.traverse((o) => { if (o.isMesh) o.castShadow = shadow && !ez.outs.includes(o) && o.material !== ez.m.goz && o.material !== ez.m.agiz && o.material !== ez.m.cam; }); this.g.add(ez.root); this.dress(); ez.reset(); }
   dress() { this.ez.style(outfit(this.look)); }
   place(x, y, z, yaw = 0) { this.home.set(x, y, z); this.g.position.copy(this.home); this.g.rotation.y = yaw; this.yaw = yaw; return this; }
   head(v) { return this.ez.bones.head.getWorldPosition(v); }

@@ -10,7 +10,7 @@ Press the lane key when a note reaches the line. Hold long notes until they end.
 ## What is in it
 
 - Six full songs written for this game, each with its own stage.
-- Our own vocalist, Tizemi: she sings the words, dances to the beat and has five styles.
+- Two original vocalists, Tizemi and Kovaru: they sing the words, dance to the beat and have five styles each.
 - Setlists, a song of the day, and practice with section loops and slower speeds.
 - Add your own song and the game writes the notes. The audio stays in your browser unless you share it with a room.
 - A chart editor with import and export.
