@@ -95,3 +95,5 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; p
 @media (orientation: portrait) and (max-width: 760px) { .g-od { left: 14px; right: 14px; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); width: auto; height: 46px; } }
 /* Dar ekranda logo düz bir şeridin üstünde durur (yatay telefonda zemin zaten düz) */
 @media (max-width: 860px) and (min-height: 521px) { .menu .brand { margin: -16px calc(-1 * var(--col)) 0; padding: 10px var(--col); background: var(--bg); } .menu .hero { margin-top: calc(26vh + 24.93vw - 82px); } }
+/* Odanın konser listesi */
+.setl { list-style: none; margin: 8px 0 0; padding: 0; } .setl .no { min-width: 20px; color: var(--muted); font-variant-numeric: tabular-nums; } .setl .on .no { color: var(--accent); } .setl .item { gap: 14px; } .setl .item small { display: block; }

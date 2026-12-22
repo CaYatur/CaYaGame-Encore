@@ -11,11 +11,11 @@ Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar
 
 - Bu oyun için bestelenmiş altı tam şarkı, her birinin kendi sahnesi.
 - Konser listesi, günün parçası, bölümü döngüye alıp yavaşlatabildiğin alıştırma.
-- Kendi şarkını ekle, oyun notalarını çıkarsın. Ses tarayıcından çıkmaz.
+- Kendi şarkını ekle, oyun notalarını çıkarsın. Ses, sen bir odayla paylaşmadıkça tarayıcından çıkmaz.
 - Notaları elle düzelttiğin, dosyaya verip aldığın düzenleyici.
 
 ## Arkadaşlarınla
 
-Aynı ekranda dört kişiye kadar, klavye ve oyun kollarıyla çalın. Uzaktaysanız oda açın: herkes kendi cihazında bir parça çalar, puanlar canlı toplanır.
+Aynı ekranda dört kişiye kadar, klavye ve oyun kollarıyla çalın. Uzaktaysanız oda açın: herkes kendi cihazında bir parça çalar, puanlar canlı toplanır. Konser listesini birlikte kurarsınız; kendi bilgisayarındaki şarkıyı eklersen odadaki herkese gider ve hep birlikte çalarsınız.
 
 Klavye, oyun kolu ve dokunmatik ekranla oynanır. Kablosuz kulaklık kullanıyorsan önce ayarlardan gecikme ayarını yap.

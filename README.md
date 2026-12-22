@@ -14,7 +14,7 @@ Tarayıcıda çalışır, kurulum gerekmez.
 - Beş parça (vokal, solo, bas, davul, En iyisi) ve dört zorluk. Uzman beş şeritli.
 - Konser listesi, günün parçası, yıldızlar.
 - Alıştırma: bölüm döngüsü ve %50'ye kadar yavaşlatma. Perde değişmez.
-- Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde çevrimiçi grup.
+- Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde çevrimiçi grup: herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.
 - Kendi şarkın: ses dosyasını seç, oyun kanallarına ayırıp notalarını çıkarsın. İstersen LRC ya da düz metin söz ekle.
 - Nota düzenleyici: dalga biçimi üstünde ekle, taşı, uzat, sil. Nota dosyası ses içermez.
 - Klavye, oyun kolu, DualSense titreşimi ve dokunmatik ekran. Tuşlar değiştirilebilir.
@@ -39,7 +39,7 @@ Sonra http://127.0.0.1:8160 adresini aç.
 
 ## Kendi şarkın
 
-Üç yol var. Hepsi tarayıcıda çalışır, ses hiçbir yere gönderilmez.
+Üç yol var. Hepsi tarayıcıda çalışır. Ses cihazından çıkmaz; tek istisna, şarkıyı çevrimiçi bir odanın listesine kendin eklemen.
 
 | | İndirme | Süre* | Ne yapar |
 |---|---|---|---|
@@ -50,6 +50,10 @@ Sonra http://127.0.0.1:8160 adresini aç.
 *2 dk 47 sn'lik şarkı, dizüstü RTX 5070, indirme süresi hariç. Normal ve En iyi WebGPU ister.
 
 Elinde ayrı kanallar varsa (vocals, drums, bass, other) hepsini birden seç, ayırma adımı atlanır.
+
+### Odada paylaşma
+
+Listeye eklenen şarkı, kanalları ve notalarıyla birlikte odadaki oyunculara gider. Özel odada oyuncular arasında doğrudan (WebRTC) aktarılır; bu sırada cihazlar birbirinin IP adresini görür. Herkese açık odada ya da doğrudan bağlantı kurulamadığında aktarım odanın kendi kanalından geçer. Alan taraf şarkıyı yalnızca bellekte tutar, listeden çıkınca ya da oda kapanınca silinir. Paylaşan tarafta WebCodecs gerekir (güncel Chrome ve Edge).
 
 ## Geliştiriciler için
 

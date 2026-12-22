@@ -11,11 +11,11 @@ Press the lane key when a note reaches the line. Hold long notes until they end.
 
 - Six full songs written for this game, each with its own stage.
 - Setlists, a song of the day, and practice with section loops and slower speeds.
-- Add your own song and the game writes the notes. The audio never leaves your browser.
+- Add your own song and the game writes the notes. The audio stays in your browser unless you share it with a room.
 - A chart editor with import and export.
 
 ## With friends
 
-Up to four players on one screen with a keyboard and gamepads. If you are apart, open a room: everyone plays a part on their own device and the scores add up live.
+Up to four players on one screen with a keyboard and gamepads. If you are apart, open a room: everyone plays a part on their own device and the scores add up live. You build the setlist together: add a song from your own computer and it goes to everyone in the room so you all play it.
 
 Play with a keyboard, gamepad or touch screen. On wireless headphones, run the latency setup in the settings first.

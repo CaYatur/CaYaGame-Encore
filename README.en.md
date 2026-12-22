@@ -14,7 +14,7 @@ It runs in the browser with nothing to install.
 - Five parts (vocals, lead, bass, drums, Best of) and four difficulties. Expert has five lanes.
 - Setlists, a song of the day, stars.
 - Practice with section loops and speeds down to 50%. The pitch stays the same.
-- 2 to 4 players on one screen. Online bands in the game.cayadev.com version.
+- 2 to 4 players on one screen. Online bands in the game.cayadev.com version: everyone adds songs to a shared setlist, including their own files.
 - Your own songs: choose an audio file and the game splits it and writes the notes. Lyrics as LRC or plain text are optional.
 - A chart editor on top of the waveform: add, move, stretch, delete. Chart files contain no audio.
 - Keyboard, gamepad, DualSense vibration and touch. Keys can be changed.
@@ -39,7 +39,7 @@ Then open http://127.0.0.1:8160.
 
 ## Your own songs
 
-There are three ways. All of them run in the browser and the audio is never sent anywhere.
+There are three ways. All of them run in the browser and the audio stays on your device, unless you add the song to the setlist of an online room yourself.
 
 | | Download | Time* | What it does |
 |---|---|---|---|
@@ -50,6 +50,10 @@ There are three ways. All of them run in the browser and the audio is never sent
 *A 2:47 song on a laptop RTX 5070, without the download time. Normal and Best need WebGPU.
 
 If you already have separate stems (vocals, drums, bass, other), choose them all at once and the separation step is skipped.
+
+### Sharing in a room
+
+A song on the setlist goes to the players in the room together with its stems and notes. In a private room it travels directly between players (WebRTC), so their devices see each other's IP address. In a public room, or when a direct connection fails, it goes through the room's own channel. The receiving side keeps the song in memory only and deletes it when it leaves the list or the room closes. The sharing side needs WebCodecs (current Chrome and Edge).
 
 ## For developers
 
