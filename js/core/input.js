@@ -22,7 +22,7 @@ export class Input {
     if (e.repeat) { if (this.on && this.keys.has(e.code)) e.preventDefault(); return; } const el = e.target; if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox') return; if (down) this.used('kb');
     const b = this.on && !this.modal() && this.keys.get(e.code); if (b) { e.preventDefault(); this.emit(b.p, b.l, down, e.timeStamp); return; } if (down && this.on && (e.code === 'Escape')) { e.preventDefault(); this.emit(0, 'pause', true, e.timeStamp); }
   }
-  releaseAll() { if (!this.on) return; const t = performance.now(); this.slots.forEach((s, i) => { for (let l = 0; l < s.lanes; l++) this.emit(i, l, false, t); }); }
+  releaseAll() { if (!this.on) return; const t = performance.now(); this.slots.forEach((s, i) => { for (let l = 0; l < s.lanes; l++) this.emit(i, l, false, t); this.emit(i, 'od', false, t); }); }
   // Kol: 4 ms aralıkla okunur; değişim anı kolun kendi damgasından alınır
   poll() {
     clearTimeout(this.pollT); const G = pads(); if (!G.length && !this.hid.connected) return; const now = performance.now();

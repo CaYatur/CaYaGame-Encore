@@ -44,7 +44,7 @@ export class Session {
       case 'solo': if (e.on) { p.hud.callout(t('c.solo'), '', 1600); } else { p.hud.callout(t('c.soloEnd', { p: Math.round(e.f * 100) }), e.b ? '+' + e.b : '', 2200); if (e.f > 0.9) S.yell(0.7); } break; }
   }
   input(pi, l, down, ts) {
-    if (l === 'pause') { if (this.paused) { if (this.o.onResumeKey) this.o.onResumeKey(); } else this.pause(); return; } const p = this.pl[pi]; if (!p || p.bot || this.paused || this.over) return; const tj = this.e.clock.judge(ts); if (l === 'od') { if (down) p.j.overdrive(tj); return; } if (l >= p.ch.lanes) return; if (down) p.j.press(l, tj); else p.j.release(l, tj); if (this.o.net) this.o.net.dirty = 1; this.gates();
+    if (l === 'pause') { if (this.paused) { if (this.o.onResumeKey) this.o.onResumeKey(); } else this.pause(); return; } const p = this.pl[pi]; if (!p || p.bot || this.paused || this.over) return; const tj = this.e.clock.judge(ts); if (l === 'od') { if (down && p.j.overdrive(tj)) { if (this.o.net) this.o.net.dirty = 1; this.gates(); } else if (!down) { p.j.odUp(tj); this.gates(); } return; } if (l >= p.ch.lanes) return; if (down) p.j.press(l, tj); else p.j.release(l, tj); if (this.o.net) this.o.net.dirty = 1; this.gates();
   }
   gates() { if (this.o.practice && this.o.practice.guide) return; const act = this.parts0; for (const k of act) { const q = this.pl.filter((p) => p.part === k || p.part === 'best'); if (!q.length) continue; const v = q.reduce((a, p) => a + (p.j.open ? 1 : 0), 0) / q.length; this.e.gate(k, v); this.sad[k] = v < 0.5; } }
   tick(ts) {
