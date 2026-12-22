@@ -7,12 +7,14 @@ export const missing = (got, n) => { const o = []; for (let i = 0; i < n; i++) i
 const b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 4096) s += String.fromCharCode(...u.subarray(i, i + 4096)); return btoa(s); }, un64 = (s) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 export function cleanEntry(e, by) { if (!e || typeof e !== 'object') return null; const o = { u: str(e.u, 16), id: str(e.id, 40), by }; if (!/^[a-z0-9]{4,16}$/.test(o.u) || !o.id) return null; if (!e.own) return /^[a-z]{2,20}$/.test(o.id) ? o : null; if (!idOk(o.id) || !Number.isInteger(e.size) || e.size < 100 || e.size > MAX) return null; return { ...o, own: 1, size: e.size, t: str(e.t, 80), a: str(e.a, 80), look: str(e.look, 12), dur: Number.isFinite(e.dur) ? e.dur : 0 }; }
 let app = null, timer = null, changed = () => {}, room = null, away = false, hl = null, out = 0, dl = null, last = '', lastAt = 0, sendBusy = false;
-const packs = new Map(), bad = new Map(), making = new Map(), relayTo = new Map(), pcs = new Map(), direct = new Map(), slow = new Map();
+const packs = new Map(), bad = new Map(), making = new Map(), relayTo = new Map(), pcs = new Map(), direct = new Map(), slow = new Map(), notes = new Map();
 const S = () => (R().state || {}), players = () => (R().players || []).filter((p) => p.connected !== false), st = (id) => S()['players.' + id + '.sh'] || {};
 const has = (id) => !idOk(id) || !!own.raw(id) || own.isGuest(id);
 export const share = {
   inRoom: () => !!(window.CaYaGame && window.CaYaGame.rooms && R().inRoom),
-  making, get away() { return away; }, setAway(v) { away = v; push(true); },
+  // Eklenmekte olan şarkılar: seçildiği an 'add', oda onaylayınca 'ok', on saniyede onay gelmezse 'no'
+  making, notes, noted() { let ch = false; const C = S().list, L = Array.isArray(C) ? C : []; for (const [u, n] of notes) { const age = now() - n.at; if (n.s !== 'ok' && L.some((e) => e && e.u === u)) { n.s = 'ok'; n.at = now(); ch = true; } else if (n.s === 'add' && n.sent && now() - n.sent > 10000) { n.s = 'no'; n.at = now(); ch = true; } else if ((n.s === 'ok' && age > 3500) || (n.s === 'no' && age > 9000)) { notes.delete(u); ch = true; } } return ch; },
+  get away() { return away; }, setAway(v) { away = v; push(true); },
   list() { const l = hl && R().isHost ? hl : S().list; return Array.isArray(l) ? l : []; },
   isAway: (pid) => (pid === R().me ? away : !!st(pid).r), has, bad: (id) => (bad.get(id) || 0) >= 4,
   get dl() { return dl && { id: dl.id, f: dl.n / dl.total, slow: !dl.direct }; },
@@ -26,22 +28,23 @@ export const share = {
   up(u) { const L = this.list().slice(), i = L.findIndex((x) => x.u === u); if (i > 0 && R().isHost) { [L[i - 1], L[i]] = [L[i], L[i - 1]]; this.write(L); } },
   remove(u) { this.tell({ k: 'ld', u }); }, done(u) { if (R().inRoom && R().isHost) this.apply({ k: 'ld', u }, R().me); },
   // Şarkıyı listeye ekler; kendi şarkınsa önce paketler. Sonuç: null ya da hata anahtarı
-  async add(id) {
-    const L = this.list(), u = Math.random().toString(36).slice(2, 10).padEnd(6, '0'); if (L.length + making.size >= LIST_MAX) return 'net.full'; if (!idOk(id)) { this.tell({ k: 'la', e: { u, id } }); return null; }
+  async add(id) { const u = Math.random().toString(36).slice(2, 10).padEnd(6, '0'), n = { id, s: 'add', at: now(), sent: 0 }; notes.set(u, n); changed(); const e = await this.put(id, u, n); if (e) { notes.delete(u); changed(); } return e; },
+  async put(id, u, n) {
+    const L = this.list(); if (L.length + making.size >= LIST_MAX) return 'net.full'; if (!idOk(id)) { n.sent = now(); this.tell({ k: 'la', e: { u, id } }); return null; }
     if (making.has(id) || L.some((e) => e.id === id)) return 'net.dup'; if (L.filter((e) => e.own && e.by === R().me).length + making.size >= OWN_MAX) return 'net.ownMax'; const me = room, m = own.raw(id); if (!m) return 'net.noEnc';
-    try { const p = await make(id); freshAt.set(id, now()); if (room !== me || !R().inRoom) return null; push(true); this.tell({ k: 'la', e: { u, id, own: 1, size: p.length, t: m.info.title, a: m.info.artist, look: m.info.look, dur: m.info.dur } }); return null; } catch (e) { console.error(e); return e.message === 'paket büyük' ? 'net.big' : 'net.noEnc'; }
+    try { const p = await make(id); freshAt.set(id, now()); if (room !== me || !R().inRoom) { notes.delete(u); return null; } push(true); n.sent = now(); this.tell({ k: 'la', e: { u, id, own: 1, size: p.length, t: m.info.title, a: m.info.artist, look: m.info.look, dur: m.info.dur } }); return null; } catch (e) { console.error(e); return e.message === 'paket büyük' ? 'net.big' : 'net.noEnc'; }
   },
   ensure(id, ms = 120000) { const t0 = now(); return new Promise((ok, no) => { const f = () => { if (has(id)) ok(); else if (!R().inRoom || this.bad(id) || now() - t0 > ms) no(new Error('şarkı gelmedi')); else setTimeout(f, 200); }; f(); }); },
   start(a, on) { changed = on; if (app) return; app = a; const g = window.CaYaGame; g.on('message', ({ from, data }) => { if (data && typeof data === 'object') message(from, data); }); for (const e of ['room', 'room-closed', 'kicked']) g.on(e, sync); g.on('player-leave', (p) => { if (p && p.id) drop(p.id); }); timer = setInterval(tick, 400); sync(); },
 };
 async function make(id) { if (packs.has(id)) return packs.get(id); if (!(await canEncode())) throw new Error('kodlayıcı yok'); making.set(id, 0); changed(); try { const u = await packSong(own.raw(id), await own.pcm(id), (f) => { making.set(id, f); changed(); }); packs.set(id, u); freshAt.set(id, now()); return u; } finally { making.delete(id); changed(); } }
 function sync() { const c = R().inRoom ? R().code : null; if (c === room) return; room = c; reset(); }
-function reset() { for (const id of packs.keys()) if (own.isGuest(id)) { own.dropGuest(id); forget(id); } packs.clear(); bad.clear(); relayTo.clear(); slow.clear(); [...pcs.values()].forEach((c) => c.pc.close()); pcs.clear(); direct.clear(); dl = null; hl = null; out = 0; last = ''; changed(); }
+function reset() { for (const id of packs.keys()) if (own.isGuest(id)) { own.dropGuest(id); forget(id); } packs.clear(); notes.clear(); bad.clear(); relayTo.clear(); slow.clear(); [...pcs.values()].forEach((c) => c.pc.close()); pcs.clear(); direct.clear(); dl = null; hl = null; out = 0; last = ''; changed(); }
 function drop(pid) { relayTo.delete(pid); for (const [k, c] of pcs) if (c.peer === pid) { c.pc.close(); pcs.delete(k); } direct.delete(pid); if (dl && dl.src === pid) { dl.src = null; } }
 // Kendi durumum: elimdeki paketler, inen şarkı, açılmayanlar
 function push(force) { if (!R().inRoom) return; const v = { h: [...packs.keys()], d: dl ? [dl.id, Math.floor(dl.n / dl.total * 100)] : 0, b: [...bad.keys()].filter((i) => share.bad(i)), r: away ? 1 : 0 }, k = JSON.stringify(v); if (k === last || (!force && now() - lastAt < 1000)) return; last = k; lastAt = now(); quiet(R().setMyState('sh', v)).catch(() => { last = ''; }); }
 function tick() {
-  sync(); if (!R().inRoom) return; const L = share.list(), ids = new Set(L.map((e) => e.id)), cur = app.session && app.scId;
+  sync(); if (!R().inRoom) return; if (share.noted()) changed(); const L = share.list(), ids = new Set(L.map((e) => e.id)), cur = app.session && app.scId;
   for (const id of packs.keys()) if (!ids.has(id) && !making.has(id) && id !== cur && (own.isGuest(id) || !fresh(id))) { packs.delete(id); if (own.isGuest(id)) { own.dropGuest(id); forget(id); } }
   if (dl && !ids.has(dl.id)) dl = null;
   // Ekleyen ayrıldıysa ve şarkı kimsede tam değilse listeden düşer
