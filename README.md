@@ -73,6 +73,7 @@ Kod ve demo şarkılar [MIT](LICENSE). Kullanılan modeller ve kitaplıklar:
 | [SwiftF0](https://github.com/lars76/swift-f0) | MIT | `models` |
 | [Basic Pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 | `models` |
 | [ONNX Runtime Web](https://github.com/microsoft/onnxruntime) | MIT | `vendor/ort` |
+| [CaYaNota](https://github.com/CaYatur/CaYaNota) | MIT | `js/own/drums.js` |
 | [three.js](https://threejs.org) | MIT | `vendor` |
 | [Geist](https://vercel.com/font) | SIL OFL 1.1 | `assets/fonts` |
 
