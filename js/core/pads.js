@@ -7,6 +7,8 @@ const XB = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R
 const PS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', '↑', '↓', '←', '→', 'PS'];
 const NT = ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '-', '+', 'LS', 'RS', '↑', '↓', '←', '→', 'Home'];
 const ST = ['←', '→', '↑', '↓'];
+// DualSense ve DualSense Edge: doğrudan bağlantı yalnız bunların raporunu çözer, DualShock 4'ünki başkadır
+export const isDS = (id = '') => /0ce6|0df2|dualsense/i.test(id);
 export function padName(i, id = '') { if (i >= LS && i < CODES) return (i < RS ? 'LS ' : 'RS ') + ST[(i - LS) % 4]; return (isSony(id) ? PS : isNintendo(id) ? NT : XB)[i] || String(i); }
 export const shortId = (id = '') => id.replace(/\(.*\)/, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').trim() || 'Gamepad';
 // Çubuk eşiği: basılıyken daha düşük, titreşen değer çift basış üretmesin

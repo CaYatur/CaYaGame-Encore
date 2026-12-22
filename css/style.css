@@ -45,6 +45,8 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; p
 /* Üst katmanlar */
 .ov { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.62); overflow: auto; z-index: 20; animation: in .16s; } .panel { width: min(400px, 100%); padding: 28px; border-radius: 6px; background: var(--bg); display: flex; flex-direction: column; gap: 18px; } .panel.w { width: min(620px, 100%); } .panel h2 { font-size: 34px; } .panel .btn { width: 100%; } .panel .row .btn { width: auto; flex: 1; }
 .card { font-size: 14px; padding-top: 10px; } .card code { color: #fff; user-select: all; overflow-wrap: anywhere; }
+/* Kopan kol: notaların üstüne gelmeyen dar şerit */
+.padlost { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 41; display: flex; align-items: center; gap: 14px; max-width: min(620px, calc(100vw - 150px)); padding: 10px 14px 10px 16px; border-left: 4px solid var(--accent); background: var(--bg); color: var(--text); animation: in .15s; } .padlost.low { top: auto; bottom: 22px; background: #202024; } .padlost b { display: block; color: #fff; } .padlost span { font-size: 15px; } .padlost .btn { white-space: nowrap; } @media (max-width: 860px) { .padlost:not(.low) { top: 66px; } .padlost { max-width: calc(100vw - 20px); width: max-content; gap: 10px; } }
 .dsask { z-index: 30; } .dsask .panel h2 { font-size: 28px; }
 .toast { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); padding: 11px 18px; border-radius: 4px; background: #fff; color: var(--bg); font-weight: 600; z-index: 40; animation: in .15s; max-width: calc(100vw - 32px); }
 

@@ -4,7 +4,7 @@
 // HID çıktı raporu göndeririz. USB (rapor 0x02) ve Bluetooth (rapor 0x31 + CRC32)
 // destekli.
 
-const SONY_VID = 0x054c;
+const SONY_VID = 0x054c, DS_PID = [0x0ce6, 0x0df2], isDev = (d) => d.vendorId === SONY_VID && DS_PID.includes(d.productId);
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -32,6 +32,10 @@ export class DualSenseHID {
     this.bluetooth = false;
     this._timer = null;
     this.onDisconnect = null;
+    this.onConnect = null;
+    // son çözülen düğme raporunun anı; 0: bu bağlantıda henüz yok
+    this.lastIn = 0;
+    this._chk = 0;
     // ayrıştırılmış güncel buton durumu
     this.buttons = null;
     // her giriş raporunda HEMEN çağrılır (buttons, zaman damgası ms): input.js
@@ -45,41 +49,50 @@ export class DualSenseHID {
     this._onInput = (e) => this._parseInput(e);
     if (this.supported) {
       navigator.hid.addEventListener('disconnect', (e) => {
-        if (e.device === this.device) {
-          this._teardown();
-          this.onDisconnect && this.onDisconnect();
-        }
+        if (e.device === this.device) this._lose();
       });
+      // İzinli kol geri geldi: sormadan bağlan (menüde, odada, şarkının ortasında)
+      navigator.hid.addEventListener('connect', (e) => { if (isDev(e.device) && !this.live) this._use(e.device).catch(() => {}); });
     }
   }
 
   get supported() { return hidOk(); }
   get connected() { return !!(this.device && this.device.opened); }
+  // Düğmeler şu an buradan geliyor mu? Gelmiyorsa kol tarayıcının kendi yolundan okunur
+  get live() { return this.connected && this.lastIn > 0 && performance.now() - this.lastIn < 700; }
+  // Kol sürekli rapor yollar. Kopma haberi gelmeden susarsa bağlantı ölmüştür. Saniyede bir çağrılır;
+  // sayfa donmuşsa bekleyen raporlar henüz okunmamış olabilir, o tur atlanır.
+  check() { const n = performance.now(), late = n - this._chk > 1700; this._chk = n; if (document.hidden) { if (this.lastIn) this.lastIn = n; return; } if (!late && this.connected && this.lastIn && n - this.lastIn > 2500) this._lose(); }
+  _lose() { this._teardown(); if (this.onDisconnect) this.onDisconnect(); }
   get name() { return this.device ? (this.device.productName || 'DualSense') : ''; }
 
   // Daha önce izin verilmiş kolu sessizce yeniden aç (sayfa yenilemede)
   async tryReconnect() {
     if (!this.supported) return false;
-    try {
-      const devices = await navigator.hid.getDevices();
-      const dev = devices.find(d => d.vendorId === SONY_VID);
-      if (dev) { await this._use(dev); return true; }
-    } catch {}
-    return false;
+    if (this.connected) return true;
+    if (this._try) return this._try;
+    this._try = (async () => {
+      try { for (const dev of (await navigator.hid.getDevices()).filter(isDev)) { try { await this._use(dev); return true; } catch {} } } catch {}
+      return false;
+    })();
+    try { return await this._try; } finally { this._try = null; }
   }
 
   // Tarayıcı seçim penceresini aç (kullanıcı tıklamasından çağrılmalı)
   async requestDevice() {
     if (!this.supported) throw new Error('Tarayıcı WebHID desteklemiyor (Chrome/Edge gerekli)');
-    const devices = await navigator.hid.requestDevice({ filters: [{ vendorId: SONY_VID }] });
+    const devices = await navigator.hid.requestDevice({ filters: DS_PID.map((productId) => ({ vendorId: SONY_VID, productId })) });
     if (!devices.length) return null; // kullanıcı iptal etti
     await this._use(devices[0]);
     return this.device;
   }
 
   async _use(dev) {
+    if (this.device && this.device !== dev) this._teardown();
     if (!dev.opened) await dev.open();
+    const fresh = this.device !== dev;
     this.device = dev;
+    if (fresh) this.lastIn = 0;
     // Bluetooth bağlantısında çıktı raporu 0x31 bulunur
     this.bluetooth = dev.collections.some(c =>
       (c.outputReports || []).some(r => r.reportId === 0x31));
@@ -90,14 +103,18 @@ export class DualSenseHID {
     if (this.bluetooth) {
       try { await dev.receiveFeatureReport(0x05); } catch {}
     }
+    if (fresh && this.device === dev && this.onConnect) this.onConnect();
   }
 
   _teardown() {
     if (this.device) {
       try { this.device.removeEventListener('inputreport', this._onInput); } catch {}
+      try { const c = this.device.close && this.device.close(); if (c && c.catch) c.catch(() => {}); } catch {}
     }
     this.device = null;
     this.buttons = null;
+    this.lastIn = 0;
+    this._sent = this._want = null;
   }
 
   // DualSense giriş raporunu ayrıştır (USB rapor 0x01, BT tam mod 0x31)
@@ -132,6 +149,7 @@ export class DualSenseHID {
       r3: !!(b1 & 0x80),
       axes: [0, 1, 2, 3].map((i) => (d.getUint8(off + i) - 127.5) / 127.5)
     };
+    this.lastIn = performance.now();
     if (this.onButtons) this.onButtons(this.buttons, e.timeStamp || performance.now());
   }
 
