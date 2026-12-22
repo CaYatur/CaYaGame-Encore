@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import path from 'node:path';
+// Oyun sitesi depoyu 100 MB'tan, tek dosyayı 20 MB'tan büyükse almaz; sınıra varmadan haber verir
+test('depo oyun sitesinin boyut sınırlarına sığar', () => { let all = 0; const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (e.name === '.git' || e.name === 'node_modules') continue; const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { const n = fs.statSync(f).size; all += n; assert.ok(n < 19e6, f); } } }; walk('.'); assert.ok(all < 97e6, (all / 1e6).toFixed(1) + ' MB'); });

@@ -1,4 +1,5 @@
 // Kovaru: GLB'yi yükler, çizgi film gölgelendirmesi ve kontur uygular, tarz, yüz ve saç fiziğini yönetir.
+import { fetchGz } from '../gz.js';
 export const STYLES = {
   sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#f9d9c4', siyah: '#23252d', sort: '#434754', orgu: '#efe9de', beyaz: '#f6f1e8', kirmizi: '#f2a516', metal: '#d3d6dd', isik: '#ffc64a', hair: ['#e9dcc8', '#9c8f88', '#2b2931', '#fffdf6'], iris: null, ek: [] },
   gece: { name: { tr: 'Gece', en: 'Midnight' }, skin: '#efcabb', siyah: '#1a2140', sort: '#2b3156', orgu: '#8f9ad6', beyaz: '#cfd6ff', kirmizi: '#5fd0ff', metal: '#c5cdf0', isik: '#8fe0ff', hair: ['#8fa5e6', '#4a5aa6', '#1a2040', '#dfe8ff'], iris: ['#14336e', '#8fd8ff'], ek: [] },
@@ -183,6 +184,6 @@ export function parse(T, buf) {
 }
 // base: kovaru.glb ve dokuların klasörü. light: hafif geometri. linear: renderer doğrusal HDR hedefe çiziyorsa ışık katsayısı
 export async function load(T, base, { light = false, linear = 0 } = {}) {
-  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = async () => { const r = await fetch(base + (light ? 'kovaru-hafif.glb' : 'kovaru.glb')); if (!r.ok) throw new Error('kovaru ' + r.status); return r.arrayBuffer(); };
+  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = () => fetchGz(base + (light ? 'kovaru-hafif.glb' : 'kovaru.glb'));
   const [b, goz, agiz, sac] = await Promise.all([glb(), img('goz.png'), img('agiz.png'), img('sac-veri.png')]); return new Kovaru(T, parse(T, b), { tex: { goz, agiz, sac }, linear });
 }

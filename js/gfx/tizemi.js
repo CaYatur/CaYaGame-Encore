@@ -1,4 +1,5 @@
 // Tizemi: GLB'yi yükler, çizgi film gölgelendirmesi ve kontur uygular, tarz, yüz ve saç fiziğini yönetir.
+import { fetchGz } from '../gz.js';
 export const STYLES = {
   sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#fbd9c4', siyah: '#1d1b22', beyaz: '#f6f1ec', kirmizi: '#e0263c', metal: '#d5d8e0', isik: '#ff5a45', hair: ['#3a3048', '#861a37', '#f23a52', '#b3a1d0'], iris: null, ek: [] },
   gece: { name: { tr: 'Gece', en: 'Midnight' }, skin: '#f8d8cc', siyah: '#171a33', beyaz: '#2c3158', kirmizi: '#9b7bff', metal: '#c9cdf0', isik: '#b9a2ff', hair: ['#dfe2f2', '#bcb6ea', '#7d5fe6', '#ffffff'], iris: ['#2a1a6b', '#b7a4ff'], ek: ['vizor'] },
@@ -178,6 +179,6 @@ export function parse(T, buf) {
 }
 // base: tizemi.glb ve dokuların klasörü. light: hafif geometri. linear: renderer doğrusal HDR hedefe çiziyorsa ışık katsayısı
 export async function load(T, base, { light = false, linear = 0 } = {}) {
-  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = async () => { const r = await fetch(base + (light ? 'tizemi-hafif.glb' : 'tizemi.glb')); if (!r.ok) throw new Error('tizemi ' + r.status); return r.arrayBuffer(); };
+  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = () => fetchGz(base + (light ? 'tizemi-hafif.glb' : 'tizemi.glb'));
   const [b, goz, agiz, sac] = await Promise.all([glb(), img('goz.png'), img('agiz.png'), img('sac-veri.png')]); return new Tizemi(T, parse(T, b), { tex: { goz, agiz, sac }, linear });
 }
