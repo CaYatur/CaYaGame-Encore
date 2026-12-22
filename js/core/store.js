@@ -16,7 +16,7 @@ export function reload() { const s = read('settings', {}); for (const k in s) if
 export const isReduced = () => settings.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Puan kaydı: şarkı|parça|zorluk -> { s: puan, st: yıldız, a: isabet, fc, n: çalma sayısı }
 export const scores = () => read('scores', {});
-export function saveScore(song, part, diff, r) { const S = scores(), k = song + '|' + part + '|' + diff, o = S[k] || { s: 0, st: 0, a: 0, fc: 0, n: 0 }, better = r.score > o.s; S[k] = { s: Math.max(o.s, r.score), st: Math.max(o.st, r.stars), a: Math.max(o.a, Math.round(r.acc * 1000) / 1000), fc: o.fc || (r.fc ? 1 : 0), n: o.n + 1 }; write('scores', S); return { better, prev: o.s }; }
+export function saveScore(song, part, diff, r) { const S = scores(), k = song + '|' + part + '|' + diff, o = S[k] || { s: 0, st: 0, a: 0, fc: 0, n: 0 }, better = r.score > o.s; S[k] = { s: Math.max(o.s, r.score), st: Math.max(o.st, r.stars), a: Math.max(o.a, Math.round(r.acc * 1000) / 1000), fc: o.fc || (r.fc ? 1 : 0), c: o.c || (r.crown ? 1 : 0), n: o.n + 1 }; write('scores', S); return { better, prev: o.s }; }
 export const bestOf = (song, part, diff) => scores()[song + '|' + part + '|' + diff] || null;
 export function songStars(song) { const S = scores(), b = {}; for (const k in S) { const [s, p] = k.split('|'); if (s === song) b[p] = Math.max(b[p] || 0, S[k].st); } return b; }
 export const totalStars = () => { const S = scores(), b = {}; for (const k in S) { const [s, p] = k.split('|'); b[s + p] = Math.max(b[s + p] || 0, S[k].st); } return Object.values(b).reduce((a, x) => a + Math.min(6, x), 0); };

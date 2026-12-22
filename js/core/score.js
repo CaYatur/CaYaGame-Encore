@@ -1,7 +1,7 @@
 // Puanlama ve değerlendirme. Yalnızca duyulan zamanla çalışır, ekrana ve sese bağlı değildir.
 // Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur. perfect ve good, notanın iki yanındaki paydır (sn).
 // grace payı genişletmez: "kaçtı" kararını, gecikmiş bir basış kendi zamanıyla yetişebilsin diye bekletir.
-export const RULES = { perfect: 0.045, good: 0.11, lift: 0.12, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
+export const RULES = { perfect: 0.045, good: 0.11, lift: 0.12, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50, idle: 0.5 };
 export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
 export const STARS = [0.1, 0.24, 0.42, 0.62, 0.84, 1.12];
 export class Judge {
@@ -12,7 +12,7 @@ export class Judge {
     this.lanes = Array.from({ length: chart.lanes }, () => []); this.notes.forEach((n) => this.lanes[n.l].push(n)); this.ptr = this.lanes.map(() => 0); this.held = this.lanes.map(() => null); this.down = this.lanes.map(() => false); this.auto = this.lanes.map(() => null); // auto: şeritte Coşku tuşunun çaldığı son nota
     this.phr = (chart.od || []).map((p, i) => { const a = this.notes.filter((n) => n.od === i); return p && a.length ? { a: p[0], b: p[1], left: a.length, dead: 0 } : null; });
     this.solos = (chart.solos || []).map(([a, b]) => ({ a, b, n: this.notes.filter((n) => n.t >= a - 0.01 && n.t < b - 0.01).length, hit: 0, open: 0, done: 0 })).filter((s) => s.n);
-    this.score = 0; this.streak = 0; this.best = 0; this.hits = 0; this.perf = 0; this.misses = 0; this.empty = 0; this.od = 0; this.odOn = 0; this.odGot = 0; this.t = -9; this.err = []; this.cut = -1; this.muted = false; this.noOd = 0;
+    this.score = 0; this.streak = 0; this.best = 0; this.hits = 0; this.perf = 0; this.misses = 0; this.empty = 0; this.od = 0; this.odOn = 0; this.odGot = 0; this.t = -9; this.err = []; this.cut = -1; this.muted = false; this.noOd = 0; this.crown = this.notes.length > 0; // kral tacı: ilk hatada gider
     this.ideal = o.ideal ?? idealScore(this.notes, this);
   }
   get mul() { return Math.min(this.maxMul, 1 + Math.floor(this.streak / RULES.streakStep)); }
@@ -30,7 +30,7 @@ export class Judge {
     // Coşku tuşu bu notayı zaten çaldıysa aynı anda şerit tuşuna da basmak ne boş basıştır ne de ikinci vuruş
     const a = this.auto[l]; if (a && Math.abs(t - a.t) <= g && !(n && Math.abs(n.t - t) < Math.abs(t - a.t))) { this.auto[l] = null; return null; }
     if (n && Math.abs(t - n.t) <= w) { this.hit(n, t); return n; } if (this.held[l] && this.held[l].auto) return null;
-    this.empty++; const near = this.notes.length && this.t > this.notes[0].t - 2; if (this.o.strict && near) { this.breakStreak(t); } this.on('empty', { l, t }); return null;
+    this.empty++; if (this.near(t)) { this.uncrown(); if (this.o.strict) this.breakStreak(t); } this.on('empty', { l, t }); return null;
   }
   release(l, t) {
     this.down[l] = false; const h = this.held[l]; if (h && !h.auto) this.endHold(h, t); // Coşku tuşunun tuttuğu nota şerit tuşu bırakılınca kesilmez
@@ -46,8 +46,11 @@ export class Judge {
     this.on('hit', { n, d, p, mul: this.mul });
     if (this.streak % RULES.streakStep === 0 && this.streak <= (this.maxMul - 1) * RULES.streakStep) this.on('mul', { m: this.mul }); if (this.streak === 50 || (this.streak && this.streak % 100 === 0)) this.on('streak', { s: this.streak });
   }
+  // Boş basış yalnızca yakında nota varken hatadır; sıradaki notaya uzun süre varken basmak serbesttir
+  near(t) { const g = RULES.good * this.k; return this.notes.some((n) => n.t > t - g && n.t < t + RULES.idle); }
+  uncrown() { if (this.crown) { this.crown = false; this.on('crown', {}); } }
   breakStreak() { const s = this.streak; this.streak = 0; if (s >= 10) this.on('break', { s }); }
-  miss(n) { n.st = 2; this.misses++; this.breakStreak(); this.muted = true; if (n.od >= 0) { const q = this.phr[n.od]; if (q && !q.dead && !q.done) { q.dead = 1; this.on('phrase', { i: n.od, ok: 0 }); } } this.on('miss', { n }); }
+  miss(n) { n.st = 2; this.misses++; this.uncrown(); this.breakStreak(); this.muted = true; if (n.od >= 0) { const q = this.phr[n.od]; if (q && !q.dead && !q.done) { q.dead = 1; this.on('phrase', { i: n.od, ok: 0 }); } } this.on('miss', { n }); }
   endHold(n, t) { const l = n.l, end = n.t + n.d; this.pay(n, Math.min(t, end)); this.held[l] = null; n.hold = 0; if (t < end - RULES.release) { n.drop = t; this.cut = end; this.on('drop', { n, t }); } else { this.pay(n, end); n.full = 1; this.on('held', { n }); } }
   pay(n, t) { if (t <= n.paid) return; this.add(RULES.susBeat * (t - n.paid) / this.spb(n.paid)); n.paid = t; }
   /* Coşku'yu başlatır. Başlatan basış, o anda çizgide duran notayı (akorsa hepsini) da çalar; uzun nota Coşku tuşu basılı kaldıkça tutulur.
@@ -68,7 +71,7 @@ export class Judge {
   }
   // çalınan kanal şu an duyulmalı mı
   get open() { return !(this.muted || (this.cut > 0 && this.t < this.cut)); }
-  result() { const e = this.err, ideal = Math.round(this.ideal), m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { ideal, score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
+  result() { const e = this.err, ideal = Math.round(this.ideal), m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { ideal, score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, crown: this.crown, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
 }
 // Aşırı yük kullanmadan kusursuz çalınışın puanı; yıldız eşikleri buna oranlanır
 export function idealScore(notes, j) { let s = 0, st = 0; const mm = j.maxMul; for (const n of notes) { st++; const m = Math.min(mm, 1 + Math.floor(st / RULES.streakStep)); s += (RULES.base * RULES.perfectMul + (n.d ? RULES.susBeat * n.d / j.spb(n.t) : 0)) * m; } return s; }
