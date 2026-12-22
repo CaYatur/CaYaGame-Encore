@@ -70,7 +70,7 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; p
 
 @media (max-width: 1080px) { .pick { min-width: 340px; right: 18px; } .scr.songs { --w: 360px; } .cols { grid-template-columns: 1fr; } }
 @media (max-width: 860px) {
-  .scr { --w: calc(100vw - 2 * var(--col)); } .scr::before { width: 100%; top: 26vh; clip-path: polygon(0 24.93vw, 100% 0, 100% 100%, 0 100%); } .scr:not(.menu):not(.res)::before { top: 0; clip-path: none; } .wrap { justify-content: flex-start; padding: 16px 0 26px; gap: 20px; } .menu .hero, .res .hero { margin-top: calc(26vh + 24.93vw - 66px); } .scr.songs { --w: calc(100vw - 2 * var(--col)); }
+  .scr { --w: calc(100vw - 2 * var(--col)); } .scr::before { width: 100%; top: 26vh; clip-path: polygon(0 24.93vw, 100% 0, 100% 100%, 0 100%); } .scr:not(.menu):not(.res):not(.star)::before { top: 0; clip-path: none; } .wrap { justify-content: flex-start; padding: 16px 0 26px; gap: 20px; } .menu .hero, .res .hero { margin-top: calc(26vh + 24.93vw - 66px); } .scr.songs { --w: calc(100vw - 2 * var(--col)); } .scr.star .wrap { padding-top: calc(26vh + 25vw); }
   .pick { position: static; width: 100%; min-width: 0; padding: 18px 0 0; border-top: 1px solid var(--line2); border-radius: 0; } .btn.main { width: 100%; } .scr.full .wrap { padding-top: 16px; } .g-lyr { top: 66px; font-size: 18px; max-width: calc(100vw - 20px); } .g-top { left: 12px; top: 12px; } .g-pause { right: 12px; top: 12px; } .g-big { top: 14vh; left: 12px; right: 12px; } .stats { grid-template-columns: 1fr; }
 }
 @media (max-height: 520px) { .wrap { justify-content: flex-start; gap: 14px; padding: 14px 0; } h1 { font-size: 36px; } .g-lyr { font-size: 17px; top: 10px; } .g-od { width: 72px; height: 72px; } }

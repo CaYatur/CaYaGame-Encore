@@ -10,6 +10,7 @@ Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar
 ## Neler var
 
 - Bu oyun için bestelenmiş altı tam şarkı, her birinin kendi sahnesi.
+- Kendi solistimiz Ezgi: sözleri söyler, vuruşa göre dans eder, beş ayrı tarzı var.
 - Konser listesi, günün parçası, bölümü döngüye alıp yavaşlatabildiğin alıştırma.
 - Kendi şarkını ekle, oyun notalarını çıkarsın. Ses, sen bir odayla paylaşmadıkça tarayıcından çıkmaz.
 - Notaları elle düzelttiğin, dosyaya verip aldığın düzenleyici.

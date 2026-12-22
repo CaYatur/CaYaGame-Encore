@@ -12,6 +12,7 @@ Tarayıcıda çalışır, kurulum gerekmez.
 
 - Bu oyun için bestelenmiş altı tam şarkı, altı ayrı sahne.
 - Beş parça (vokal, solo, bas, davul, En iyisi) ve dört zorluk. Uzman beş şeritli.
+- Özgün solist [Ezgi](https://github.com/CaYatur/Ezgi): sözleri hece hece söyler, vuruşa göre dans eder, beş tarzı var. İstersen oyuncak solistlere dönebilirsin.
 - Konser listesi, günün parçası, yıldızlar.
 - Alıştırma: bölüm döngüsü ve %50'ye kadar yavaşlatma. Perde değişmez.
 - Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde 8 kişiye kadar çevrimiçi oda: grup, kapışma ya da iki takım. Şarkı aralarında herkes parçasını ve zorluğunu değiştirebilir. Herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.
@@ -63,7 +64,7 @@ Listeye eklenen şarkı, kanalları ve notalarıyla birlikte odadaki oyunculara 
 
 ## Lisans
 
-Kod ve demo şarkılar [MIT](LICENSE). Kullanılan modeller ve kitaplıklar:
+Kod ve demo şarkılar [MIT](LICENSE). Ezgi karakteri (`assets/ezgi`) [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr). Kullanılan modeller ve kitaplıklar:
 
 | | Lisans | Nerede |
 |---|---|---|

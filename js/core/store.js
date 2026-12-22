@@ -4,7 +4,7 @@ const raw = { get(k) { try { return localStorage.getItem(KEY + k); } catch (e) {
 export const read = (k, d) => { try { const v = JSON.parse(raw.get(k)); return v ?? d; } catch (e) { return d; } };
 export const write = (k, v) => raw.set(k, JSON.stringify(v));
 export const DEFAULTS = {
-  lang: null, master: 85, music: 100, crowd: 55, fx: 60, quality: 'auto', colors: 'encore', noteSize: 1, reduced: null, nofail: true, window: 1, strict: true, speed: { easy: 2.1, medium: 1.85, hard: 1.6, expert: 1.4 }, audio: 0, video: 0, bg: 100, board: 97, lyrics: 'auto', timing: false, labels: true, rumble: 80, shake: true, fps: false,
+  lang: null, master: 85, music: 100, crowd: 55, fx: 60, quality: 'auto', singer: 'auto', colors: 'encore', noteSize: 1, reduced: null, nofail: true, window: 1, strict: true, speed: { easy: 2.1, medium: 1.85, hard: 1.6, expert: 1.4 }, audio: 0, video: 0, bg: 100, board: 97, lyrics: 'auto', timing: false, labels: true, rumble: 80, shake: true, fps: false,
   keys: { solo5: ['KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'], solo4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], od: ['Space'], left5: ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'], left4: ['KeyA', 'KeyS', 'KeyD', 'KeyF'], odL: ['KeyQ'], right5: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'], right4: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon'], odR: ['KeyP'] },
   pad: { l5: [14, 12, 2, 3, 1], l4: [14, 12, 2, 1], od: [4, 5] },
 };
