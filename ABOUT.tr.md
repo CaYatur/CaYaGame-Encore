@@ -2,7 +2,7 @@ Işıklar sönüyor, seyirci bekliyor. Encore'da sahnedeki grubun bir parçasın
 
 ## Nasıl oynanır
 
-Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar tut. Her on notada çarpan artar. Beyaz notaların hepsini vurursan coşku dolar, başlattığında puanın ikiye katlanır.
+Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar tut. Her on notada çarpan artar. Beyaz notaların hepsini vurursan coşku dolar, başlattığında puanın ikiye katlanır. Uzun boşluklarda nota yolu gider: şerit tuşlarıyla bir dans seç, notalar yaklaşınca yol geri gelir.
 
 - **Parçalar:** Vokal, solo, bas, davul ve her bölümde öne çıkan çalgıya geçen En iyisi.
 - **Zorluklar:** Kolay, orta, zor ve beş şeritli uzman.

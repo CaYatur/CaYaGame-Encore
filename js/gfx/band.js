@@ -1,5 +1,5 @@
 // Grup: her çalgıcının hareketi kendi kanalının gerçek notalarından gelir. Davulcu davul notasında vurur, solist hecede ağzını açar.
-import { Toy, paint, merged, vinyl, rimmed, soft, damp } from './toy.js';
+import { TOY, turnOf, blendTurn, ez } from './dances.js'; import { Toy, paint, merged, vinyl, rimmed, soft, damp } from './toy.js';
 const T = window.THREE, V = (x, y, z) => new T.Vector3(x, y, z), lerp = (a, b, k) => a + (b - a) * k, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export class Track { constructor(ev) { this.e = ev || []; } last(t) { const e = this.e; let lo = 0, hi = e.length; while (lo < hi) { const m = (lo + hi) >> 1; if (e[m].t <= t) lo = m + 1; else hi = m; } return lo - 1; } }
 const box = (w, h, d, c, x = 0, y = 0, z = 0) => paint(new T.BoxGeometry(w, h, d), c, x, y, z), cyl = (r1, r2, h, c, x = 0, y = 0, z = 0, s = 28) => paint(new T.CylinderGeometry(r1, r2, h, s), c, x, y, z);
@@ -21,10 +21,13 @@ export class Strings extends Player {
     y.reach(1, G.x + this.x.x * sx + 0.085, tw + this.x.y * sx + this.y.y * sy + 0.02, G.z + this.x.z * sx + this.y.z * sy, 0, dt, -0.6, 0.1); const s = lerp(this.gt.nl + 0.02, 0.24, this.pos) , vib = on && since > 0.25 ? Math.sin(t * 34) * 0.006 : 0; y.reach(0, G.x + this.x.x * (s + vib) + 0.035, tw + this.x.y * (s + vib) - 0.055 - this.sad * 0.1, G.z + this.x.z * (s + vib), 26, dt, -0.2, -1);
   }
 }
+// Oyuncak solist dans ederken mikrofon ayağı kalkar
 export class Singer extends Player {
   constructor(toy, mic = '#17171a') { super(toy, 'vocals'); this.stand = merged([cyl(0.013, 0.013, 1.18, '#2b2b30', 0, 0.6, 0, 10), cyl(0.17, 0.18, 0.025, '#2b2b30', 0, 0.013, 0), cyl(0.034, 0.024, 0.22, mic, 0, 0, 0, 16).rotateZ(1.0).translate(0.075, 1.185, 0), paint(new T.SphereGeometry(0.056, 20, 14), '#b9b9c0').translate(-0.028, 1.245, 0), cyl(0.036, 0.036, 0.03, '#e6e6ea', 0, 0, 0, 16).rotateZ(1.0).translate(-0.004, 1.232, 0)], vinyl({ metalness: 0.35 })); this.stand.position.set(0.40, 0, 0); toy.g.add(this.stand); this.up = 0; this.sw = 1; }
   update(dt, t, c, tr) {
     const y = this.toy, i = tr.last(t + 0.02), e = tr.e[i]; this.mood(dt, c); const on = e && t < e.t + e.d, s = e ? t - e.t : 9, long = on && e.d > 0.55, open = on ? (0.45 + 0.55 * Math.min(1, e.v)) * (0.55 + 0.45 * Math.exp(-s * 7)) : 0, hi = e ? cl((e.m - 55) / 20) : 0.4, gap = tr.e[i + 1] ? tr.e[i + 1].t - t > 1.6 && s > 1 : s > 1.2; if (i !== this.li) { this.li = i; if (e && e.d > 0.5) this.sw = -this.sw; }
+    const dn = c.dance || null; if (dn !== (this.dn || null)) { this.t0 = this.tn || 0; this.tk = 0; this.dn = dn; } this.tk = Math.min(1, (this.tk ?? 1) + dt / 0.5); this.tn = blendTurn(this.t0 || 0, dn ? turnOf(dn, c.beat) : 0, ez(this.tk)); this.g.rotation.y = -Math.PI / 2 + (this.yaw || 0) + this.tn * Math.PI / 180; this.stand.visible = !dn;
+    if (dn) { const q = TOY[dn](c.beat); y.groove(dt, c, { k: 1, lean: q.lean || 0, stance: 0.4, hop: q.hop || 0, mouth: open, smile: 1 }); y.reach(0, ...q.l, q.rate || 15, dt, -0.5, -0.5); y.reach(1, ...q.r, q.rate || 15, dt, -0.5, -0.5); return; }
     const cheer = gap && c.energy > 0.6, party = c.kind === 'chorus' ? 1 : 0; this.up = damp(this.up, this.sad > 0.5 ? 0 : long && (hi > 0.55 || party) ? 1 : cheer ? 0.8 : party ? 0.35 : 0.08, long ? 9 : 5, dt);
     y.groove(dt, c, { k: 0.8 + 0.3 * party, lean: on ? 0.05 - 0.1 * (1 - hi) + (long ? 0.10 * hi : 0) : 0, stance: 0.25 + party * 0.35, hop: cheer && !c.calm ? 0.09 : 0, headZ: (long ? 0.18 * hi : 0) - this.sad * 0.2, mouth: open * (1 - this.sad), shut: long, smile: cheer ? 1 : 0.15, lookY: gap ? Math.sin(t * 0.9) * 0.4 : 0 });
     const lean = y.hip.rotation.z; y.reach(1, 0.445 + lean * 0.3, 0.545 - y.body.position.y, 0.02, 20, dt, -0.4, -0.9); const pump = cheer ? Math.abs(Math.sin(c.beat * Math.PI)) * 0.10 : 0; y.reach(0, lerp(0.30, 0.12, this.up), lerp(0.16, 0.78, this.up) + pump, lerp(-0.26, -0.42, this.up), 11, dt, -0.5, -0.8);

@@ -6,7 +6,7 @@ float lx(float l){return l+.5-uW*.5;}`;
 const FADE = `float fl_=uL*uFog;float fd=smoothstep(fl_,fl_*mix(.62,.93,uFog),-vP.z)*uFade;`; // uFog: 1 açık, küçüldükçe notalar geç görünür
 export class Highway {
   constructor(lanes, o = {}) {
-    this.W = lanes; this.o = o; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(40, 1, 0.1, 80); this.dipV = 0; this.fxI = 0; this.shI = 0;
+    this.W = lanes; this.o = o; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(40, 1, 0.1, 80); this.dipV = 0; this.show = 1; this.fxI = 0; this.shI = 0;
     const v = (x) => ({ value: x }); this.u = { uT: v(0), uV: v(8), uW: v(lanes), uL: v(12), uDip: v(0), uC: v([]), uSize: v(1), uFade: v(1), uFog: v(1), uPress: v([0, 0, 0, 0, 0]), uFlash: v([9, 9, 9, 9, 9]), uFq: v([1, 1, 1, 1, 1]), uHold: v([0, 0, 0, 0, 0]), uOd: v(0), uOdF: v(0), uAlpha: v(0.97), uBeat: v(0), uSad: v(0), uSolo: v(0), uRm: v(0), uPow: v(1) };
     this.colors(o.colors || 'encore'); this.solve(1); this.board(); this.frames(); this.fx();
   }
@@ -77,14 +77,15 @@ c*=1.-uSad*.35;${FADE}gl_FragColor=vec4(c,mix(uAlpha,1.,smoothstep(.085,.06,ed))
   press(l, on) { this.u.uPress.value[l] = on ? 1 : 0; this.rel = this.rel || []; }
   // s: { t, od, odF, beat, solo, hold: [..], down: [..] }
   update(dt, s) {
-    const fg = this.u.uFog, fw = this.fogOn ? 0.52 : 1; if (fg.value !== fw) fg.value = Math.abs(fg.value - fw) < 0.004 ? fw : fg.value + (fw - fg.value) * Math.min(1, dt * 5);
+    const fw = this.fogOn ? 0.52 : 1, fv = this.fogV ?? 1; this.fogV = Math.abs(fv - fw) < 0.004 ? fw : fv + (fw - fv) * Math.min(1, dt * 5); const sh = this.show, rm = this.o.reduced; this.u.uFog.value = Math.max(0.02, this.fogV * (rm ? 1 : sh)); this.u.uFade.value = Math.min(1, sh * (rm ? 1 : 2.4));
     const u = this.u; u.uT.value = s.t; u.uClk.value += dt; const f = u.uFlash.value, p = u.uPress.value, h = u.uHold.value; for (let i = 0; i < this.W; i++) { f[i] += dt; p[i] = s.down[i] ? 1 : Math.max(0, p[i] - dt * 9); h[i] = s.hold[i] ? 1 : Math.max(0, h[i] - dt * 12); if (s.hold[i] && Math.random() < dt * 22) this.shards(i, 1, 0.7); }
     const d = u.uDip.value; this.dipV += (-d * 420 - this.dipV * 26) * Math.min(dt, 0.03); u.uDip.value = Math.max(-0.12, d + this.dipV * Math.min(dt, 0.03)); u.uSad.value = Math.max(0, u.uSad.value - dt * 3.2);
     u.uOd.value += ((s.od ? 1 : 0) - u.uOd.value) * Math.min(1, dt * 9); u.uOdF.value = s.odF; u.uBeat.value = s.beat; u.uSolo.value += ((s.solo ? 1 : 0) - u.uSolo.value) * Math.min(1, dt * 5);
   }
   // Yol üstündeki noktanın ekrandaki yeri (0-1): gösterge yerleşimi için
   project(x, y, z) { const v = new T.Vector3(x, y, z).applyMatrix4(this.cam.matrixWorldInverse).applyMatrix4(this.cam.projectionMatrix); return [(v.x + 1) / 2, (1 - v.y) / 2]; }
-  render(r) { r.render(this.scene, this.cam); }
+  // show 0-1: yol giderken uzaktan yakına toplanır ve ekranın altına iner, gelirken tersini yapar
+  render(r) { if (this.show < 0.004) return; const E = this.cam.projectionMatrix.elements, e = E[9]; if (!this.o.reduced) E[9] = e + (1 - this.show) * (1 - this.show) * 0.75; r.render(this.scene, this.cam); E[9] = e; }
   dispose() { this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
 }
 const _I = new T.Matrix4();

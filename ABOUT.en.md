@@ -2,7 +2,7 @@ The lights go down and the crowd is waiting. In Encore you play one part of the 
 
 ## How to play
 
-Press the lane key when a note reaches the line. Hold long notes until they end. Every ten notes raises the multiplier. Hit every white note in a phrase to fill overdrive, then start it to double your score.
+Press the lane key when a note reaches the line. Hold long notes until they end. Every ten notes raises the multiplier. Hit every white note in a phrase to fill overdrive, then start it to double your score. In long breaks the track leaves: pick a dance with the lane keys, and the track returns before the notes do.
 
 - **Parts:** vocals, lead, bass, drums, and Best of, which moves to whichever instrument leads each section.
 - **Difficulties:** easy, medium, hard and a five lane expert.
