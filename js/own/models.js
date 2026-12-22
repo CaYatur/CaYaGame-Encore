@@ -2,7 +2,7 @@
 import { MODEL_HOSTS, NOTE_MODEL_URLS, LIGHT_MODEL_URLS, ROOT } from '../config.js';
 const HF = MODEL_HOSTS.hf;
 export const HT = { base: HF + 'monteslu/htdemucs-web-onnx/resolve/a4a57cc0cf707e5b9a3e6ad3c2c4b21fcbe608c1/', manifest: 'htdemucs_split_manifest.json', bytes: 125881245 };
-export const RO = { base: HF + 'musetric/mel-band-roformer-duality-kara2-student-onnx/resolve/48a53200678a45f88e21dc1af957f1e4b55ba5ae/', files: ['duality_kara2_student_core_t1100.onnx', 'duality_kara2_student_core_t1100.onnx.data'], bytes: 241630603 };
+export const RO = { base: HF + 'musetric/mel-band-roformer-duality-kara2-student-onnx/resolve/48a53200678a45f88e21dc1af957f1e4b55ba5ae/', files: ['duality_kara2_student_core_t1100.onnx.data'], bytes: 235400588, graph: ROOT + 'models/vocal-graph.onnx' }; // Ağırlıklar yayıncısından iner; şema bizde: özgünündeki kimi katmanlar tarayıcının ekran kartı yolunda yoktu, işlemciye düşüp 30 kat yavaşlatıyordu
 export const LIGHT = { urls: LIGHT_MODEL_URLS, bytes: 39362041 };
 export const NOTE = { urls: NOTE_MODEL_URLS, bytes: 25170434 }, PITCH = ROOT + 'models/pitch.onnx', POLY = ROOT + 'models/poly.onnx';
 export const ORT_GPU = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/';

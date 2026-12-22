@@ -272,7 +272,7 @@
  "own.normal": "Normal",
  "own.normalT": "Clean stems and note-by-note vocals. Uses your graphics card.",
  "own.best": "Best",
- "own.bestT": "Separates vocals with a second model for a cleaner vocal stem. It can take longer than the song itself.",
+ "own.bestT": "Separates vocals with a second model for a cleaner vocal stem. It can take a while on a weak graphics card.",
  "own.dl": "{n} MB, downloads once",
  "own.have": "Downloaded",
  "own.noGpu": "This browser has no WebGPU",

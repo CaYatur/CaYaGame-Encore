@@ -1,3 +1,9 @@
+vocal-graph.onnx.gz: Mel-Band RoFormer (kara2 student), musetric, Apache-2.0
+https://huggingface.co/musetric/mel-band-roformer-duality-kara2-student-onnx
+Değişiklik: yalnız şema dosyası. RMSNormalization ve RotaryEmbedding katmanları aynı işi yapan
+SimplifiedLayerNormalization ve com.microsoft.RotaryEmbedding ile değiştirildi, opset 23 yerine 21 yazıldı.
+Ağırlıklar değişmedi ve yayıncının deposundan iner. Lisans metni aşağıdakiyle aynıdır.
+
 models/pitch.onnx: SwiftF0 (https://github.com/lars76/swift-f0)
 
 MIT License

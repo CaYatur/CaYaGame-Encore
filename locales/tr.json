@@ -272,7 +272,7 @@
  "own.normal": "Normal",
  "own.normalT": "Kanallar temiz ayrılır, vokal notaları tek tek bulunur. Ekran kartı kullanır.",
  "own.best": "En iyi",
- "own.bestT": "Vokali ayrı bir modelle ayırır, vokal sesi daha temiz olur. Şarkının kendisinden uzun sürebilir.",
+ "own.bestT": "Vokali ayrı bir modelle ayırır, vokal sesi daha temiz olur. Zayıf ekran kartında uzun sürebilir.",
  "own.dl": "{n} MB, bir kez iner",
  "own.have": "İndirilmiş",
  "own.noGpu": "Bu tarayıcıda WebGPU yok",
