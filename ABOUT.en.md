@@ -16,6 +16,6 @@ Press the lane key when a note reaches the line. Hold long notes until they end.
 
 ## With friends
 
-Up to four players on one screen with a keyboard and gamepads. If you are apart, open a room: everyone plays a part on their own device and the scores add up live. You build the setlist together: add a song from your own computer and it goes to everyone in the room so you all play it.
+Up to four players on one screen with a keyboard and gamepads. If you are apart, open a room for up to eight: everyone plays a part on their own device. Add up one band score, go everyone for themselves, or split into two teams. You can switch part and difficulty between songs. You build the setlist together: add a song from your own computer and it goes to everyone in the room so you all play it.
 
 Play with a keyboard, gamepad or touch screen. On wireless headphones, run the latency setup in the settings first.

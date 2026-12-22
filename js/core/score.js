@@ -55,7 +55,7 @@ export class Judge {
   }
   // çalınan kanal şu an duyulmalı mı
   get open() { return !(this.muted || (this.cut > 0 && this.t < this.cut)); }
-  result() { const e = this.err, m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
+  result() { const e = this.err, ideal = Math.round(this.ideal), m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { ideal, score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
 }
 // Aşırı yük kullanmadan kusursuz çalınışın puanı; yıldız eşikleri buna oranlanır
 export function idealScore(notes, j) { let s = 0, st = 0; const mm = j.maxMul; for (const n of notes) { st++; const m = Math.min(mm, 1 + Math.floor(st / RULES.streakStep)); s += (RULES.base * RULES.perfectMul + (n.d ? RULES.susBeat * n.d / j.spb(n.t) : 0)) * m; } return s; }

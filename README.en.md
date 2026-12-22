@@ -14,7 +14,7 @@ It runs in the browser with nothing to install.
 - Five parts (vocals, lead, bass, drums, Best of) and four difficulties. Expert has five lanes.
 - Setlists, a song of the day, stars.
 - Practice with section loops and speeds down to 50%. The pitch stays the same.
-- 2 to 4 players on one screen. Online bands in the game.cayadev.com version: everyone adds songs to a shared setlist, including their own files.
+- 2 to 4 players on one screen. Online rooms for up to 8 in the game.cayadev.com version: band, versus or two teams, with a free choice of part and difficulty between songs. Everyone adds songs to a shared setlist, including their own files.
 - Your own songs: choose an audio file and the game splits it and writes the notes. Lyrics as LRC or plain text are optional.
 - A chart editor on top of the waveform: add, move, stretch, delete. Chart files contain no audio.
 - Keyboard, gamepad, DualSense vibration and touch. Keys can be changed.

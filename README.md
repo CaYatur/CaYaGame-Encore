@@ -14,7 +14,7 @@ Tarayıcıda çalışır, kurulum gerekmez.
 - Beş parça (vokal, solo, bas, davul, En iyisi) ve dört zorluk. Uzman beş şeritli.
 - Konser listesi, günün parçası, yıldızlar.
 - Alıştırma: bölüm döngüsü ve %50'ye kadar yavaşlatma. Perde değişmez.
-- Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde çevrimiçi grup: herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.
+- Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde 8 kişiye kadar çevrimiçi oda: grup, kapışma ya da iki takım. Şarkı aralarında herkes parçasını ve zorluğunu değiştirebilir. Herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.
 - Kendi şarkın: ses dosyasını seç, oyun kanallarına ayırıp notalarını çıkarsın. İstersen LRC ya da düz metin söz ekle.
 - Nota düzenleyici: dalga biçimi üstünde ekle, taşı, uzat, sil. Nota dosyası ses içermez.
 - Klavye, oyun kolu, DualSense titreşimi ve dokunmatik ekran. Tuşlar değiştirilebilir.

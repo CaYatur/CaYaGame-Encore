@@ -53,9 +53,11 @@ function tick() {
 }
 const freshAt = new Map(), fresh = (id) => now() - (freshAt.get(id) ?? -1e9) < 8000;
 // ---- Alan taraf
+// Kalabalık özel odada herkes aynı kişiden çekerse yükleme hızı bölünür. Şarkıyı alan da dağıtır: sıradakiler, elinde olanların iki katı kadar kişiyi geçmez.
+export function myTurn(order, me, have, waited) { const i = order.indexOf(me); return i < 0 || i < have * 2 || waited > 25000; }
 async function ask(d) {
-  d.asking = true; try { const have = players().filter((p) => p.id !== R().me && (st(p.id).h || []).includes(d.id)).map((p) => p.id); if (!have.length) { d.src = null; return; }
-    if (d.src) { d.used.add(d.src); if (d.direct) slow.set(d.src, now()); if (++d.tries > 12) { bad.set(d.id, 9); if (dl === d) dl = null; changed(); return; } } const pool = have.filter((p) => !d.used.has(p)), P = pool.length ? pool : have; if (!pool.length) d.used.clear(); const src = P.includes(d.by) ? d.by : P[Math.floor(Math.random() * P.length)];
+  d.asking = true; try { const have = players().filter((p) => p.id !== R().me && (st(p.id).h || []).includes(d.id)).map((p) => p.id); if (!have.length) { d.src = null; return; } if (!d.src && canDirect()) { d.since ??= now(); const lack = players().filter((p) => p.id === R().me || (typeof share.of(p.id, d.id) === 'number')).map((p) => p.id).sort(); if (!myTurn(lack, R().me, have.length, now() - d.since)) return; }
+    if (d.src) { d.used.add(d.src); if (d.direct) slow.set(d.src, now()); if (++d.tries > 12) { bad.set(d.id, 9); if (dl === d) dl = null; changed(); return; } } const pool = have.filter((p) => !d.used.has(p)), P = pool.length ? pool : have; if (!pool.length) d.used.clear(); const src = P.includes(d.by) && P.length < 2 ? d.by : P[Math.floor(Math.random() * P.length)];
     const ch = await channel(src); if (dl !== d) return; d.src = src; d.direct = !!ch; d.at = now(); const m = { k: 'g', id: d.id, m: missing(d.got, d.total) }; if (ch) ch.send(JSON.stringify(m)); else await R().send(m, { to: src });
   } catch (e) { d.at = now(); } finally { d.asking = false; }
 }
