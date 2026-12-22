@@ -74,6 +74,8 @@
  "od.short": "Overdrive",
  "c.max": "{m}x multiplier",
  "c.streak": "{n} note streak",
+ "g.group": "Group score",
+ "c.gold": "Gold stars",
  "c.phrase": "Overdrive up",
  "c.press": "Press {k} to start",
  "c.solo": "Your solo",

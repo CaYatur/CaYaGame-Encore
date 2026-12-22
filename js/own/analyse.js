@@ -3,13 +3,17 @@ import { resample, mono } from './dsp.js'; import { vocalNotes, polyNotes, withP
 const f32 = (c) => { const m = c.length > 1, n = c[0].length, y = new Float32Array(n); for (let i = 0; i < n; i++) y[i] = (m ? (c[0][i] + c[1][i]) / 2 : c[0][i]) / 32767; return y; }, r4 = (x) => Math.round(x * 1e4) / 1e4;
 const level = (x) => { let s = 0; for (let i = 0; i < x.length; i += 7) s += x[i] * x[i]; return Math.sqrt(s / (x.length / 7)); };
 // mix: [L, R] Float32 44.1 kHz; stems: { vocals, lead, bass, drums } Int16 çiftleri; run: { f0, note, poly }
+// Tek parçanın olayları: yalnız kendi kanalına ve vuruşlara bakar, bu yüzden ayrı çekirdekte çalışabilir
+export async function partEvents(k, st, beats, run) {
+  const SR = 44100, x = f32(st); if (k === 'drums') return drumHits(x).map((e) => ({ t: e.t, d: 0, k: e.k, v: e.v })); const y = resample(x, SR, 22050), P = run.poly ? await polyNotes(y, run.poly) : null, bass = k === 'bass', e = bass ? gridOnsets(snapOnsets(bassFromStem(y), x), beats) : snapOnsets(instFromStem(y), x);
+  return P ? withPitches(e, P, bass ? { mono: true, lo: 24, hi: 64 } : undefined) : e.map((q) => ({ t: q.t, d: q.dur || 0.12, m: Math.round(q.pitch), v: q.s }));
+}
+// Vuruş izi miksten çıkar; kanallar ayrılırken önden hesaplanabilir
+export function beatsOf(m44) { const m22 = resample(m44, 44100, 22050), bt = beatTrack(m22); return { bt, bf: beatFeatures(m22, 22050, bt.beats) }; }
 export async function analyse(mix, stems, run, o = {}) {
-  const prog = o.prog || (() => {}), SR = 44100, m44 = mono(mix), dur = m44.length / SR, ml = level(m44), has = (k) => stems[k] && level(f32(stems[k])) > ml * 0.02; prog(0.02); const m22 = resample(m44, SR, 22050); prog(0.08);
-  const bt = beatTrack(m22); prog(0.18); const bf = beatFeatures(m22, 22050, bt.beats); const ev = { vocals: [], lead: [], bass: [], drums: [] };
-  if (has('drums')) { const h = drumHits(f32(stems.drums)); ev.drums = h.map((e) => ({ t: e.t, d: 0, k: e.k, v: e.v })); } prog(0.3);
-  if (has('bass')) { const x = f32(stems.bass), y = resample(x, SR, 22050), P = run.poly ? await polyNotes(y, run.poly) : null, e = gridOnsets(snapOnsets(bassFromStem(y), x), bt.beats); ev.bass = P ? withPitches(e, P, { mono: true, lo: 24, hi: 64 }) : e.map((q) => ({ t: q.t, d: q.dur || 0.12, m: Math.round(q.pitch), v: q.s })); } prog(0.42);
-  if (has('lead')) { const x = f32(stems.lead), y = resample(x, SR, 22050), P = run.poly ? await polyNotes(y, run.poly) : null, e = snapOnsets(instFromStem(y), x); ev.lead = P ? withPitches(e, P) : e.map((q) => ({ t: q.t, d: q.dur || 0.12, m: Math.round(q.pitch), v: q.s })); } prog(0.6);
-  if (has('vocals')) { const x = resample(f32(stems.vocals), SR, 16000); ev.vocals = (await vocalNotes(x, run, { beats: bt.beats, mix: resample(m44, SR, 16000), plain: o.clean, prog: (f) => prog(0.6 + f * 0.3) })).map(({ t, d, m, v }) => ({ t, d, m, v })); } prog(0.92);
+  const prog = o.prog || (() => {}), SR = 44100, m44 = mono(mix), dur = m44.length / SR, ml = level(m44), has = (k) => stems[k] && level(f32(stems[k])) > ml * 0.02; prog(0.02); const { bt, bf } = (await o.beats) || beatsOf(m44); prog(0.18); const part = run.part || ((k, s, b) => partEvents(k, s, b, run)); const ev = { vocals: [], lead: [], bass: [], drums: [] };
+  const jobs = ['bass', 'lead', 'drums'].filter(has).map((k) => ({ k })); let dn = 0; const one = async (j) => { ev[j.k] = await part(j.k, stems[j.k], bt.beats); prog(0.18 + 0.42 * ++dn / jobs.length); }, all = run.part ? Promise.all(jobs.map(one)) : (async () => { for (const j of jobs) await one(j); })(); all.catch(() => {}); if (!run.part) await all;
+  if (has('vocals')) { const x = resample(f32(stems.vocals), SR, 16000); ev.vocals = (await vocalNotes(x, run, { beats: bt.beats, mix: resample(m44, SR, 16000), plain: o.clean, prog: (f) => prog(0.6 + f * 0.3) })).map(({ t, d, m, v }) => ({ t, d, m, v })); } await all; prog(0.92);
   // sızıntı: kanal gerçekte yoksa kalan kırıntılar parça sayılmaz
   for (const k of ['vocals', 'lead', 'bass']) if (ev[k].length < 12) ev[k] = [];
   // ölçü: 4'lü varsayılır, 3'lü yalnızca belirgin biçimde güçlüyse

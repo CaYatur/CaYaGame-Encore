@@ -1,5 +1,5 @@
 // Oyunun adı ve sürümü yalnızca burada; arayüz metinleri {name} ile alır.
-export const NAME = 'Encore', VERSION = '1.11.0', AUTHOR_URL = 'https://cayadev.com';
+export const NAME = 'Encore', VERSION = '1.12.0', AUTHOR_URL = 'https://cayadev.com';
 export const SONGS = ['isik', 'tren', 'toz', 'goc', 'sifir', 'kiyi'];
 export const ROOT = new URL('..', import.meta.url).href; // oyun dosyalarının kökü
 export const MODEL_HOSTS = { hf: 'https://huggingface.co/' };

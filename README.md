@@ -57,7 +57,7 @@ Sonra http://127.0.0.1:8160 adresini aç.
 | Normal | 151 MB, bir kez | 1,3 dk | HTDemucs ile dört kanal, nota düzeyinde vokal modeli. |
 | En iyi | 393 MB, bir kez | 5 dk | Vokal için ek bir model. Vokal sesi daha temiz. |
 
-*2 dk 47 sn'lik şarkı, dizüstü RTX 5070, indirme süresi hariç. Normal ve En iyi WebGPU ister.
+*2 dk 47 sn'lik şarkı, dizüstü RTX 5070, indirme süresi hariç. 1.12.0'dan beri ses işleri işlemci çekirdeklerine bölünür: Hızlı mod 3 dk 13 sn'lik şarkıda 84 saniyeden 22 saniyeye indi (dört çekirdekle sınırlıyken 32), çıktı birebir aynı. Normal ve En iyi WebGPU ister.
 
 game.cayadev.com'da da üçü birden çalışır; site inen modelleri tarayıcıda saklar. Windows'ta Chrome dizüstünün zayıf ekran kartını seçebilir: hangi kartın çalışacağı ayırma seçeneklerinin altında yazar, `chrome://flags/#force-high-performance-gpu` ile değişir.
 

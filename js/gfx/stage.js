@@ -108,6 +108,7 @@ export class Stage {
     const Lk = this.post.look; Lk.bk.value = 0.15 + 0.09 * lv - 0.04 * od + 0.16 * boom; Lk.ex.value = 1.04 + 0.08 * boom - 0.05 * od; Lk.sat.value = 1.05 - (1 - lv) * 0.10 + od * 0.05; Lk.vig.value = 0.55 - 0.25 * lv; this.boom = boom; this.tens = tens;
     this.fu.t.value += dt; this.ju.t.value += dt; this.camera(dt, c);
   }
+  goldFire() { if (this.o.reduced) return; this.ju.t.value = 0; this.air.flame(true); }
   jetsFire() { if (this.o.reduced) return; this.ju.t.value = 0; if (this.look && this.look.fx && this.look.fx.flame) this.air.flame(true); if (this.look && this.look.fx && this.look.fx.conf) this.fu.t.value = 0; } confetti() { this.fu.t.value = 0; }
   // Çekimin kamerasını hesaplar: p konum, a bakılan nokta, f görüş açısı, (sx, sy) noktanın ekrandaki yeri, g ön sıranın görünürlüğü
   frame(S, c, k, out) {
