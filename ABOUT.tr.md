@@ -11,6 +11,7 @@ Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar
 
 - Bu oyun için bestelenmiş altı tam şarkı, her birinin kendi sahnesi.
 - İki özgün solist, Tizemi ve Kovaru: sözleri söyler, vuruşa göre dans eder, ikisinin de beş ayrı tarzı var.
+- Birlikte çalarken herkes kendi karakterini ve tarzını seçer, hepsi sahnede görünür.
 - Konser listesi, günün parçası, bölümü döngüye alıp yavaşlatabildiğin alıştırma.
 - Kendi şarkını ekle, oyun notalarını çıkarsın. Ses, sen bir odayla paylaşmadıkça tarayıcından çıkmaz.
 - Notaları elle düzelttiğin, dosyaya verip aldığın düzenleyici.

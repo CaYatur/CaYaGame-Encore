@@ -13,6 +13,7 @@ Tarayıcıda çalışır, kurulum gerekmez.
 - Bu oyun için bestelenmiş altı tam şarkı, altı ayrı sahne.
 - Beş parça (vokal, solo, bas, davul, En iyisi) ve dört zorluk. Uzman beş şeritli.
 - İki özgün solist, [Tizemi](https://github.com/CaYatur/Tizemi) ve [Kovaru](https://github.com/CaYatur/Kovaru): sözleri hece hece söyler, vuruşa göre dans eder, ikisinin de beş tarzı var. İstersen oyuncak solistlere dönebilirsin.
+- Birlikte çalarken herkes kendi karakterini ve tarzını seçer; aynı ekranda dört, çevrimiçi odada sekiz oyuncu sahnede adıyla görünür.
 - Konser listesi, günün parçası, yıldızlar.
 - Alıştırma: bölüm döngüsü ve %50'ye kadar yavaşlatma. Perde değişmez.
 - Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde 8 kişiye kadar çevrimiçi oda: grup, kapışma ya da iki takım. Şarkı aralarında herkes parçasını ve zorluğunu değiştirebilir. Herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.

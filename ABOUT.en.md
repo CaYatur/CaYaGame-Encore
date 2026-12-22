@@ -11,6 +11,7 @@ Press the lane key when a note reaches the line. Hold long notes until they end.
 
 - Six full songs written for this game, each with its own stage.
 - Two original vocalists, Tizemi and Kovaru: they sing the words, dance to the beat and have five styles each.
+- When you play together, everyone picks a character and a style, and all of them appear on stage.
 - Setlists, a song of the day, and practice with section loops and slower speeds.
 - Add your own song and the game writes the notes. The audio stays in your browser unless you share it with a room.
 - A chart editor with import and export.

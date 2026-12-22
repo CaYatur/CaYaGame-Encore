@@ -13,6 +13,7 @@ It runs in the browser with nothing to install.
 - Six full songs written for this game, on six different stages.
 - Five parts (vocals, lead, bass, drums, Best of) and four difficulties. Expert has five lanes.
 - Two original vocalists, [Tizemi](https://github.com/CaYatur/Tizemi) and [Kovaru](https://github.com/CaYatur/Kovaru): they sing every syllable, dance to the beat and have five styles each. You can go back to the toy vocalists.
+- When you play together, everyone picks a character and a style; up to four players on one screen, or eight in an online room, appear on stage with their names.
 - Setlists, a song of the day, stars.
 - Practice with section loops and speeds down to 50%. The pitch stays the same.
 - 2 to 4 players on one screen. Online rooms for up to 8 in the game.cayadev.com version: band, versus or two teams, with a free choice of part and difficulty between songs. Everyone adds songs to a shared setlist, including their own files.

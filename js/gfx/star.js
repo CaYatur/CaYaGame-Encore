@@ -1,17 +1,19 @@
 // Tizemi ya da Kovaru'yu sahnedeki solist yapar: modeli bir kez yükler, gruptaki diğerleriyle aynı arayüzü sunar.
+// Aynı karakteri birkaç oyuncu seçebilir; her birine kendi örneği (slot) yüklenir.
 import { load, vowelOf } from './tizemi.js'; import { load as loadKovaru } from './kovaru.js';
-import { settings } from '../core/store.js'; import { ROOT } from '../config.js';
+import { settings } from '../core/store.js'; import { ROOT } from '../config.js'; import { OUTFITS, myChar } from '../core/cast.js';
 const T = window.THREE, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), damp = (a, b, r, dt) => a + (b - a) * (1 - Math.exp(-r * dt));
-export const STARS = { tizemi: { load, h: 0.97 }, kovaru: { load: loadKovaru, h: 0.95 } }, starId = () => (Object.hasOwn(STARS, settings.star) ? settings.star : 'tizemi');
-export const OUTFITS = ['sahne', 'gece', 'gunduz', 'neon', 'altin'], BY_LOOK = { arena: 'sahne', train: 'gece', dust: 'altin', kilim: 'sahne', zero: 'neon', shore: 'gunduz' };
-export const starOn = () => settings.singer !== 'toy', outfit = (look) => (OUTFITS.includes(settings.singer) ? settings.singer : BY_LOOK[look] || 'sahne');
+export const STARS = { tizemi: { load, h: 0.97, up: 0 }, kovaru: { load: loadKovaru, h: 0.95, up: 0.17 } };
+export const BY_LOOK = { arena: 'sahne', train: 'gece', dust: 'altin', kilim: 'sahne', zero: 'neon', shore: 'gunduz' };
+export const mine = () => myChar(settings), outfit = (look, fit) => (OUTFITS.includes(fit) ? fit : BY_LOOK[look] || 'sahne');
 const cache = {}, ready = {};
-export const starNow = (light) => ready[starId() + (light ? 1 : 0)] || null;
-export function starLoad(light) { const id = starId(), k = id + (light ? 1 : 0); return (cache[k] ||= STARS[id].load(T, ROOT + `assets/${id}/`, { light, linear: 1 }).then((e) => { e.id = id; return (ready[k] = e); }).catch((e) => { delete cache[k]; throw e; })); }
+const key = (id, light, slot) => id + (light ? 1 : 0) + '#' + slot;
+export const starNow = (id, light, slot = 0) => ready[key(id, light, slot)] || null;
+export function starLoad(id, light, slot = 0) { const k = key(id, light, slot); return (cache[k] ||= STARS[id].load(T, ROOT + `assets/${id}/`, { light, linear: 1 }).then((e) => { e.id = id; return (ready[k] = e); }).catch((e) => { delete cache[k]; throw e; })); }
 const _k = new T.Color(), _r = new T.Color(), _g = new T.Vector3();
 export class Star {
-  constructor(ez, look, shadow) { this.ez = ez; this.part = 'vocals'; this.look = look; this.g = new T.Group(); this.home = new T.Vector3(); this.yaw = 0; this.sad = 0; this.lt = null; ez.root.scale.setScalar(STARS[ez.id].h); ez.root.traverse((o) => { if (o.isMesh) o.castShadow = shadow && !ez.outs.includes(o) && o.material !== ez.m.goz && o.material !== ez.m.agiz && o.material !== ez.m.cam; }); this.g.add(ez.root); this.dress(); ez.reset(); }
-  dress() { this.ez.style(outfit(this.look)); }
+  constructor(ez, look, shadow, fit) { this.ez = ez; this.fit = fit; this.up = STARS[ez.id].up; this.part = 'vocals'; this.look = look; this.g = new T.Group(); this.home = new T.Vector3(); this.yaw = 0; this.sad = 0; this.lt = null; ez.root.scale.setScalar(STARS[ez.id].h); ez.root.traverse((o) => { if (o.isMesh) o.castShadow = shadow && !ez.outs.includes(o) && o.material !== ez.m.goz && o.material !== ez.m.agiz && o.material !== ez.m.cam; }); this.g.add(ez.root); this.dress(); ez.reset(); }
+  dress() { this.ez.style(outfit(this.look, this.fit)); }
   place(x, y, z, yaw = 0) { this.home.set(x, y, z); this.g.position.copy(this.home); this.g.rotation.y = yaw; this.yaw = yaw; return this; }
   head(v) { return this.ez.bones.head.getWorldPosition(v); }
   update(dt, t, c, tr) {

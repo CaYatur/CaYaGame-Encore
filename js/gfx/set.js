@@ -10,25 +10,25 @@ export const DECK = { w: 27, z0: -7.0, z1: 3.3 };
 export class Floor {
   constructor(scene, wall, uniforms, o) {
     const W = o.W, H = o.H, hq = o.hq; this.rt = new T.WebGLRenderTarget(hq ? 512 : 256, hq ? 160 : 80, { type: T.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter }); this.cam = new T.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 0, 2); this.cam.position.z = 1; this.sc = new T.Scene(); this.sc.add(new T.Mesh(new T.PlaneGeometry(W, H), new T.ShaderMaterial({ uniforms, vertexShader: wall.vertexShader, fragmentShader: wall.fragmentShader, depthTest: false }))); this.sc.matrixAutoUpdate = false;
-    this.u = { wt: v(this.rt.texture), rect: v(new T.Vector4(-W / 2, o.y0, W, H)), wz: v(o.z), px: v((hq ? 512 : 256) / W), men: v(Array.from({ length: 6 }, () => new T.Vector4(0, -99, 0.4, 0))), glo: v(1), edge: v(new T.Vector3()) };
-    const m = this.mat = new T.MeshStandardMaterial({ color: '#17171c', roughness: 0.5, metalness: 0, envMapIntensity: 0.12 }), N = hq ? 6 : 5; m.onBeforeCompile = (s) => {
+    this.u = { wt: v(this.rt.texture), rect: v(new T.Vector4(-W / 2, o.y0, W, H)), wz: v(o.z), px: v((hq ? 512 : 256) / W), men: v(Array.from({ length: 12 }, () => new T.Vector4(0, -99, 0.4, 0))), mc: v(0), glo: v(1), edge: v(new T.Vector3()) };
+    const m = this.mat = new T.MeshStandardMaterial({ color: '#17171c', roughness: 0.5, metalness: 0, envMapIntensity: 0.12 }); m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 fw;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfw=(modelMatrix*vec4(position,1.)).xyz;');
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular*=.38;').replace('#include <common>', `#include <common>
-varying vec3 fw;uniform sampler2D wt;uniform vec4 rect;uniform float wz;uniform float px;uniform vec4 men[6];uniform float glo;uniform vec3 edge;${HASH}
+varying vec3 fw;uniform sampler2D wt;uniform vec4 rect;uniform float wz;uniform float px;uniform vec4 men[12];uniform int mc;uniform float glo;uniform vec3 edge;${HASH}
 float shade=1.,gloss=1.;`).replace('#include <map_fragment>', `
 vec2 pc=vec2(fw.x/2.+.5,(fw.z+7.)/1.02);vec2 pi=floor(pc),pf=abs(fract(pc)-.5);vec2 fwd=fwidth(pc)+1e-4;float sx=smoothstep(.5-.006-fwd.x*1.2,.5-.004,pf.x)*min(1.,.02/fwd.x),sy=smoothstep(.5-.012-fwd.y*1.2,.5-.008,pf.y)*min(1.,.035/fwd.y);float seam=max(sx,sy);
 float tone=.86+.28*hs2(pi+3.7),wear=vn(fw.xz*vec2(1.3,2.1))*.6+vn(fw.xz*vec2(7.,3.))*.4;diffuseColor.rgb*=tone*(.82+.36*wear)*(1.-.55*seam);gloss=(1.-.6*seam)*(.72+.5*(1.-wear));
-for(int i=0;i<6;i++){vec2 d=fw.xz-men[i].xy;float r=men[i].z;shade*=1.-.72*exp(-dot(d,d)/(r*r)*1.6)*step(.01,men[i].w);}diffuseColor.rgb*=shade;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+.28*(wear-.5)+.25*seam,.22,.95);').replace('#include <emissivemap_fragment>', `
+for(int i=0;i<mc;i++){vec2 d=fw.xz-men[i].xy;float r=men[i].z;shade*=1.-.72*exp(-dot(d,d)/(r*r)*1.6)*step(.01,men[i].w);}diffuseColor.rgb*=shade;`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+.28*(wear-.5)+.25*seam,.22,.95);').replace('#include <emissivemap_fragment>', `
 {vec3 V=normalize(fw-cameraPosition);vec3 R=vec3(V.x+(wear-.5)*.02,-V.y,V.z);float cs=clamp(-V.y,0.,1.);float F=.035+.44*pow(1.-cs,3.2);vec3 c=vec3(0.);
 if(R.z<-.02){float t=(wz-fw.z)/R.z;vec3 h=fw+R*t;vec2 q=(h.xy-rect.xy)/rect.zw;float bl=.05+t*(.055+.05*wear);vec2 b=bl/rect.zw;float a=smoothstep(-b.x,b.x,q.x)*smoothstep(-b.x,b.x,1.-q.x)*smoothstep(-b.y,b.y,q.y)*smoothstep(-b.y,b.y,1.-q.y);
 if(a>.002){float ld=log2(max(1.,bl*px*1.6));vec2 e=b*.45;c=(textureLod(wt,q+vec2(e.x,e.y*.4),ld).rgb+textureLod(wt,q+vec2(-e.x,-e.y*.4),ld).rgb+textureLod(wt,q+vec2(e.x*.4,-e.y),ld).rgb+textureLod(wt,q+vec2(-e.x*.4,e.y),ld).rgb)*.25*a;
-float oc=1.;vec2 rd=R.xz;float rl=dot(rd,rd);for(int i=0;i<${N};i++){vec2 m=men[i].xy-fw.xz;float s=dot(m,rd)/rl;float d=length(m-rd*s);float y=R.y*s;float sf=.10+.07*max(s,0.);float k=step(0.,s)*smoothstep(men[i].z*.62+sf,men[i].z*.62-sf*.6,d)*smoothstep(men[i].w+sf,men[i].w-sf,y);oc*=1.-.86*k*step(.01,men[i].w);}c*=oc;}}
+float oc=1.;vec2 rd=R.xz;float rl=dot(rd,rd);for(int i=0;i<mc;i++){vec2 m=men[i].xy-fw.xz;float s=dot(m,rd)/rl;float d=length(m-rd*s);float y=R.y*s;float sf=.10+.07*max(s,0.);float k=step(0.,s)*smoothstep(men[i].z*.62+sf,men[i].z*.62-sf*.6,d)*smoothstep(men[i].w+sf,men[i].w-sf,y);oc*=1.-.86*k*step(.01,men[i].w);}c*=oc;}}
 vec3 sp=textureLod(wt,vec2(clamp((fw.x-rect.x)/rect.z,.08,.92),.3),5.5).rgb*exp(-(fw.z-wz)*.45)*.06;
-totalEmissiveRadiance+=(c*F*gloss+sp*tone)*glo*mix(.45,1.,shade)+edge*smoothstep(.10,.02,3.3-fw.z);}`); }; m.customProgramCacheKey = () => 'encore-floor' + N;
+totalEmissiveRadiance+=(c*F*gloss+sp*tone)*glo*mix(.45,1.,shade)+edge*smoothstep(.10,.02,3.3-fw.z);}`); }; m.customProgramCacheKey = () => 'encore-floor';
     const f = this.mesh = new T.Mesh(new T.PlaneGeometry(DECK.w, DECK.z1 - DECK.z0).rotateX(-Math.PI / 2), m); f.position.set(0, 0, (DECK.z0 + DECK.z1) / 2); f.receiveShadow = true; scene.add(f);
   }
   // Gruptakilerin yeri ve boyu
-  people(members) { let i = 0; for (const k in members) { const m = members[k]; if (i > 5 || m.home.y > 0.1) continue; this.u.men.value[i++].set(m.home.x, m.home.z, k === 'keys' ? 0.75 : 0.5, 1.75); } for (; i < 6; i++) this.u.men.value[i].set(0, -99, 0.4, 0); }
+  people(members) { let i = 0; for (const k in members) { const m = members[k]; if (i > 11 || m.home.y > 0.1) continue; this.u.men.value[i++].set(m.home.x, m.home.z, k === 'keys' ? 0.75 : 0.5, 1.75); } this.u.mc.value = i; }
   render(r) { const t = r.getRenderTarget(), a = r.autoClear; r.autoClear = false; r.setRenderTarget(this.rt); r.render(this.sc, this.cam); r.setRenderTarget(t); r.autoClear = a; }
   dispose() { this.rt.dispose(); this.sc.children[0].geometry.dispose(); this.sc.children[0].material.dispose(); }
 }
