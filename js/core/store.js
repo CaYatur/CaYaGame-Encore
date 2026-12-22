@@ -8,9 +8,11 @@ export const DEFAULTS = {
   keys: { solo5: ['KeyD', 'KeyF', 'KeyJ', 'KeyK', 'KeyL'], solo4: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], od: ['Space'], left5: ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'], left4: ['KeyA', 'KeyS', 'KeyD', 'KeyF'], odL: ['KeyQ'], right5: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'], right4: ['KeyJ', 'KeyK', 'KeyL', 'Semicolon'], odR: ['KeyP'] },
   pad: { l5: [14, 15, 2, 3, 1], l4: [14, 15, 2, 1], od: [7], pause: [9] }, calDone: false,
 };
-export const settings = (() => { const s = read('settings', {}), o = structuredClone(DEFAULTS); for (const k in s) if (k in o) o[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? { ...o[k], ...s[k] } : s[k]; if (String(o.pad.l5) === '14,12,2,3,1' && String(o.pad.l4) === '14,12,2,1') { o.pad.l5 = [14, 15, 2, 3, 1]; o.pad.l4 = [14, 15, 2, 1]; } if (String(o.pad.od) === '4,5') o.pad.od = [7]; if (o.pad.od.length > 1) o.pad.od.length = 1; /* 1.4.0 ve öncesinin varsayılanı: sol, yukarı */ return o; })();
+// Normal pay genişleyince (80 -> 110 ms) eski çarpanlar aynı ya da biraz daha geniş paya çevrilir
+const win = (o) => { o.window = { 1.4: 1.25, 1.8: 1.5 }[o.window] || o.window; return o; };
+export const settings = (() => { const s = read('settings', {}), o = structuredClone(DEFAULTS); for (const k in s) if (k in o) o[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? { ...o[k], ...s[k] } : s[k]; if (String(o.pad.l5) === '14,12,2,3,1' && String(o.pad.l4) === '14,12,2,1') { o.pad.l5 = [14, 15, 2, 3, 1]; o.pad.l4 = [14, 15, 2, 1]; } if (String(o.pad.od) === '4,5') o.pad.od = [7]; if (o.pad.od.length > 1) o.pad.od.length = 1; /* 1.4.0 ve öncesinin varsayılanı: sol, yukarı */ return win(o); })();
 export const saveSettings = () => write('settings', settings);
-export function reload() { const s = read('settings', {}); for (const k in s) if (k in settings) settings[k] = settings[k] && typeof settings[k] === 'object' && !Array.isArray(settings[k]) ? { ...settings[k], ...s[k] } : s[k]; }
+export function reload() { const s = read('settings', {}); for (const k in s) if (k in settings) settings[k] = settings[k] && typeof settings[k] === 'object' && !Array.isArray(settings[k]) ? { ...settings[k], ...s[k] } : s[k]; win(settings); }
 export const isReduced = () => settings.reduced ?? matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Puan kaydı: şarkı|parça|zorluk -> { s: puan, st: yıldız, a: isabet, fc, n: çalma sayısı }
 export const scores = () => read('scores', {});

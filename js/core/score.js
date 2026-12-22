@@ -1,6 +1,7 @@
 // Puanlama ve değerlendirme. Yalnızca duyulan zamanla çalışır, ekrana ve sese bağlı değildir.
 // Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur. perfect ve good, notanın iki yanındaki paydır (sn).
-export const RULES = { perfect: 0.035, good: 0.08, lift: 0.1, grace: 0.012, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
+// grace payı genişletmez: "kaçtı" kararını, gecikmiş bir basış kendi zamanıyla yetişebilsin diye bekletir.
+export const RULES = { perfect: 0.045, good: 0.11, lift: 0.12, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50 };
 export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
 export const STARS = [0.1, 0.24, 0.42, 0.62, 0.84, 1.12];
 export class Judge {
@@ -21,10 +22,11 @@ export class Judge {
   spb(t) { const b = this.beats; let lo = 0, hi = b.length - 1; if (hi < 1) return 0.5; t = Math.max(b[0], Math.min(b[hi] - 0.001, t)); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m] <= t) lo = m; else hi = m; } return b[lo + 1] - b[lo]; }
   add(p) { this.score += p * this.mul * (this.odOn ? 2 : 1); }
   press(l, t) {
-    this.down[l] = true; const L = this.lanes[l], g = RULES.good * this.k; let i = this.ptr[l]; if (!L) return null;
-    while (i < L.length && L[i].st) i++; let n = L[i], w = n && (n.k === 1 ? RULES.lift * this.k : g);
-    // iki nota da penceredeyse yakın olanı al
-    if (n && L[i + 1] && !L[i + 1].st && Math.abs(L[i + 1].t - t) < Math.abs(n.t - t) && Math.abs(L[i + 1].t - t) <= g && t - n.t > g * 0.8) { this.miss(n); n = L[i + 1]; }
+    this.down[l] = true; const L = this.lanes[l], g = RULES.good * this.k; if (!L) return null; const W = (x) => (x.k === 1 ? RULES.lift * this.k : g); let i = this.ptr[l], n = null;
+    // Basış, zamanca ait olduğu notaya yazılır: payı geçmiş nota sıradakini tutmaz, sonraki nota belirgin daha yakınsa o vurulur
+    for (; i < L.length; i++) { n = L[i]; if (n.st) continue; const x = L[i + 1], d = Math.abs(n.t - t); if (t - n.t > W(n) || (x && !x.st && x.t - t <= g && Math.abs(x.t - t) < d * 0.5)) { this.miss(n); continue; } break; } if (i >= L.length) n = null;
+    // Önceki geç basış bu notayı erkenden aldıysa asıl basış sıradakini çalmaz ve boş sayılmaz: tek hata zincire dönmez
+    const q = L[i - 1]; if (q && q.st === 1 && !q.own && !q.auto && Math.abs(q.dt) > 0.015) { const e = Math.abs(t - q.t); if (e < Math.abs(q.dt) && (!n || e < Math.abs(n.t - t))) { q.own = 1; return null; } } const w = n && W(n);
     // Coşku tuşu bu notayı zaten çaldıysa aynı anda şerit tuşuna da basmak ne boş basıştır ne de ikinci vuruş
     const a = this.auto[l]; if (a && Math.abs(t - a.t) <= g && !(n && Math.abs(n.t - t) < Math.abs(t - a.t))) { this.auto[l] = null; return null; }
     if (n && Math.abs(t - n.t) <= w) { this.hit(n, t); return n; } if (this.held[l] && this.held[l].auto) return null;

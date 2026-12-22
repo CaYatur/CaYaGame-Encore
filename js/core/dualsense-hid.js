@@ -104,8 +104,9 @@ export class DualSenseHID {
   _parseInput(e) {
     const d = e.data; // DataView, reportId hariç
     let off;
-    if (e.reportId === 0x31) off = 1;       // Bluetooth tam mod
-    else if (e.reportId === 0x01) off = 0;  // USB
+    // Bluetooth'ta 0x01 başka dizilimlidir, 0x31'in yalnız ses taşıyanı da düğme içermez: okunursa hayalet basış üretir
+    if (e.reportId === 0x31) { if ((d.getUint8(0) & 3) === 2) return; off = 1; } // Bluetooth tam mod
+    else if (e.reportId === 0x01 && !this.bluetooth) off = 0;  // USB
     else return;
     if (d.byteLength < off + 10) return;
     const r2axis = d.getUint8(off + 5);
