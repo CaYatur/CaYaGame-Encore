@@ -3,7 +3,8 @@
 // grace payı genişletmez: "kaçtı" kararını, gecikmiş bir basış kendi zamanıyla yetişebilsin diye bekletir.
 export const RULES = { perfect: 0.045, good: 0.11, lift: 0.12, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50, idle: 0.5 };
 export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
-export const STARS = [0.1, 0.24, 0.42, 0.62, 0.84, 1.12];
+// Kusursuz çalınışın (Coşku'suz) puanına oranlar; sonuncusu altın yıldızlar
+export const STARS = [0.055, 0.16, 0.3, 0.48, 0.66, 0.95];
 export class Judge {
   // chart: {lanes, notes, od, solos}, o: {part, beats, window (çarpan), strict (boş basış seriyi bozar)}
   constructor(chart, o = {}) {
@@ -38,8 +39,8 @@ export class Judge {
   }
   hit(n, t) {
     const o = this.held[n.l]; if (o && o.auto) this.endHold(o, Math.max(t, o.t + o.d - RULES.release));
-    const d = t - n.t, p = Math.abs(d) <= RULES.perfect * this.k || n.k === 1; n.st = 1; n.q = p ? 2 : 1; n.dt = d; this.hits++; if (p) this.perf++; if (n.k !== 1) this.err.push(d); this.streak++; this.best = Math.max(this.best, this.streak);
-    this.add(RULES.base * (p ? RULES.perfectMul : 1)); this.muted = false; this.cut = -1;
+    const d = t - n.t, p = Math.abs(d) <= RULES.perfect * this.k || n.k === 1; n.st = 1; n.q = p ? 2 : 1; n.dt = d; this.hits++; if (p) this.perf++; if (n.k !== 1) this.err.push(d);
+    this.add(RULES.base * (p ? RULES.perfectMul : 1)); this.streak++; this.best = Math.max(this.best, this.streak); /* onuncu nota eski çarpanla sayılır, yenisi on birinciden başlar */ this.muted = false; this.cut = -1;
     if (n.d > 0) { this.held[n.l] = n; n.from = Math.max(n.t, t); n.paid = n.t; n.hold = 1; }
     const s = this.solos.find((x) => n.t >= x.a - 0.01 && n.t < x.b - 0.01); if (s) s.hit++;
     if (n.od >= 0) { const q = this.phr[n.od]; if (q && !q.dead && --q.left === 0) { q.done = 1; this.od = Math.min(RULES.odBars, this.od + 1); this.odGot++; this.on('phrase', { i: n.od, ok: 1, n }); } }
@@ -74,7 +75,7 @@ export class Judge {
   result() { const e = this.err, ideal = Math.round(this.ideal), m = e.length ? e.reduce((a, b) => a + b, 0) / e.length : 0; return { ideal, score: Math.round(this.score), stars: this.stars, acc: this.acc, hits: this.hits, total: this.notes.length, perfect: this.perf, misses: this.misses, empty: this.empty, best: this.best, crown: this.crown, od: this.odGot, mean: m, sd: e.length ? Math.sqrt(e.reduce((a, b) => a + (b - m) ** 2, 0) / e.length) : 0, fc: this.notes.length > 0 && this.hits === this.notes.length, solo: this.solos.filter((s) => s.done).map((s) => ({ f: s.hit / s.n, b: s.bonus })) }; }
 }
 // Aşırı yük kullanmadan kusursuz çalınışın puanı; yıldız eşikleri buna oranlanır
-export function idealScore(notes, j) { let s = 0, st = 0; const mm = j.maxMul; for (const n of notes) { st++; const m = Math.min(mm, 1 + Math.floor(st / RULES.streakStep)); s += (RULES.base * RULES.perfectMul + (n.d ? RULES.susBeat * n.d / j.spb(n.t) : 0)) * m; } return s; }
+export function idealScore(notes, j) { let s = 0, st = 0; const mm = j.maxMul; for (const n of notes) { const m = Math.min(mm, 1 + Math.floor(st++ / RULES.streakStep)); s += (RULES.base * RULES.perfectMul + (n.d ? RULES.susBeat * n.d / j.spb(n.t) : 0)) * m; } return s; }
 // Kusursuz çalıcı: testler, gösteri modu ve menü sahnesi için
 export class Bot { constructor(j, o = {}) { this.j = j; this.skill = o.skill ?? 1; this.jit = o.jitter ?? 0; this.od = o.od ?? true; const r = o.rnd || Math.random; this.q = []; j.notes.forEach((n) => { if (this.skill < 1 && r() > this.skill) return; const t = n.t + (r() + r() - 1) * this.jit; if (n.k === 1) { this.q.push([t, 1, n.l, n]); return; } this.q.push([t, 0, n.l, n]); this.q.push([n.d ? n.t + n.d + 0.001 : t + 0.05, 1, n.l, n]); }); this.q.sort((a, b) => a[0] - b[0] || b[1] - a[1]); this.i = 0; }
   step(t, act) { while (this.i < this.q.length && this.q[this.i][0] <= t) { const [k, up, l] = this.q[this.i++]; if (act) act(up ? 'up' : 'down', l, k); else if (up) this.j.release(l, k); else this.j.press(l, k); } if (this.od && !this.j.odOn && this.j.od >= 2) this.j.overdrive(t, true); } }
