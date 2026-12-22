@@ -283,6 +283,7 @@
  "own.s.load": "Downloading the models",
  "own.s.split": "Separating the stems",
  "own.s.notes": "Writing the notes",
+ "own.s.save": "Saving the song",
  "own.mb": "{a} of {b} MB",
  "own.eta": "About {n} left",
  "own.list": "Your songs",

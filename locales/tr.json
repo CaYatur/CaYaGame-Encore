@@ -283,6 +283,7 @@
  "own.s.load": "Modeller iniyor",
  "own.s.split": "Kanallar ayrılıyor",
  "own.s.notes": "Notalar çıkarılıyor",
+ "own.s.save": "Şarkı kaydediliyor",
  "own.mb": "{b} MB içinde {a} MB",
  "own.eta": "Yaklaşık {n} kaldı",
  "own.list": "Şarkıların",
