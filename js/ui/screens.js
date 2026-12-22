@@ -24,7 +24,7 @@ function menuScreen(app) {
     h('div.foot', null, h('div', { style: { flex: '1' } }, t('daily.today'), ' ', h('b', null, L(ds.title)), ', ', t('p.' + d.part), dailyDone(d) ? ' (' + num(dailyDone(d)) + ')' : ''), h('button.btn.sm', { click: go('daily') }, t('m.play'))), h('div.row', { style: { 'justify-content': 'space-between', 'font-size': '14px' } }, h('span.muted', null, t('stars.total', { n: st, m: app.songs.length * 4 * 5 })), h('label', null, h('span.sr', null, t('set.lang')), langSel(app)))));
   void ls; return { el, enter: () => app.preview(app.scId) };
 }
-// Solist: Ezgi'nin tarzı sahnede denenerek seçilir
+// Solist: Tizemi'nin tarzı sahnede denenerek seçilir
 function starScreen(app) {
   const st = app.stage, back = () => app.go('menu'), pick = (v) => { settings.singer = v; saveSettings(); st.vocal(); }; const el = h('main.scr.star', null, h('div.wrap', null, head(app, t('star.title'), back), h('p.lead', null, t('star.lead')), h('div', null, h('h3', null, t('star.outfit')), opts([['auto', t('star.auto')], ...OUTFITS.map((k) => [k, t('star.' + k)])], settings.singer, (v) => { toy.draw(''); pick(v); }, t('star.outfit'))), h('div', null, h('h3', null, t('star.other')), h('span')), h('p.muted', null, t('star.note')))); const toy = opts([['toy', t('star.toy')]], settings.singer, (v) => { el.querySelector('.opts').draw(''); pick(v); }, t('star.other')); el.querySelector('h3 + span').replaceWith(toy);
   return { el, back, free: (port) => (port ? { x: 0, y: 0.5 } : { x: 0.46, y: 0 }), enter: () => { st.fix = { type: 'star', dir: 1, k: 0.5 }; app.preview(app.scId); }, leave: () => { st.fix = null; } };

@@ -1,20 +1,23 @@
-// Ezgi: GLB'yi yükler, çizgi film gölgelendirmesi ve kontur uygular, tarz, yüz ve saç fiziğini yönetir.
+// Tizemi: GLB'yi yükler, çizgi film gölgelendirmesi ve kontur uygular, tarz, yüz ve saç fiziğini yönetir.
 export const STYLES = {
-  sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#fbd9c4', siyah: '#1d1b22', beyaz: '#f6f1ec', kirmizi: '#e0263c', metal: '#d5d8e0', isik: '#ff5a45', hair: ['#1d1722', '#7a1830', '#ee3048', '#9a86a8'], iris: null, ek: [] },
+  sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#fbd9c4', siyah: '#1d1b22', beyaz: '#f6f1ec', kirmizi: '#e0263c', metal: '#d5d8e0', isik: '#ff5a45', hair: ['#3a3048', '#861a37', '#f23a52', '#b3a1d0'], iris: null, ek: [] },
   gece: { name: { tr: 'Gece', en: 'Midnight' }, skin: '#f8d8cc', siyah: '#171a33', beyaz: '#2c3158', kirmizi: '#9b7bff', metal: '#c9cdf0', isik: '#b9a2ff', hair: ['#dfe2f2', '#bcb6ea', '#7d5fe6', '#ffffff'], iris: ['#2a1a6b', '#b7a4ff'], ek: ['vizor'] },
   gunduz: { name: { tr: 'Gündüz', en: 'Daylight' }, skin: '#fddcc6', siyah: '#3d5a80', beyaz: '#fffaf0', kirmizi: '#ff8a5c', metal: '#e8dcc6', isik: '#ffc56b', hair: ['#6b3f2a', '#b06a3e', '#f2b277', '#ffe2bd'], iris: ['#1f4f74', '#8fd6f0'], ek: ['kurdele'] },
-  neon: { name: { tr: 'Neon', en: 'Neon' }, skin: '#f7d3c1', siyah: '#101216', beyaz: '#23262f', kirmizi: '#c8f53a', metal: '#8d94a3', isik: '#d8ff52', hair: ['#14171b', '#27401f', '#c0f032', '#7f9a86'], iris: ['#2c5a10', '#e3ff7a'], ek: ['kulak'] },
-  altin: { name: { tr: 'Altın Encore', en: 'Gold Encore' }, skin: '#fbdac6', siyah: '#5b1a2a', beyaz: '#fff8ea', kirmizi: '#d9a02e', metal: '#ffdf8f', isik: '#ffd35c', hair: ['#4a1626', '#a3472f', '#f4c04e', '#e8a08a'], iris: ['#7a3d08', '#ffd76a'], ek: ['kurdele'] }
+  neon: { name: { tr: 'Neon', en: 'Neon' }, skin: '#f7d3c1', siyah: '#101216', beyaz: '#23262f', kirmizi: '#c8f53a', metal: '#8d94a3', isik: '#d8ff52', hair: ['#263036', '#2f5228', '#c0f032', '#9cc4aa'], iris: ['#2c5a10', '#e3ff7a'], ek: ['kulak'] },
+  altin: { name: { tr: 'Altın Encore', en: 'Gold Encore' }, skin: '#fbdac6', siyah: '#5b1a2a', beyaz: '#fff8ea', kirmizi: '#d9a02e', metal: '#ffdf8f', isik: '#ffd35c', hair: ['#6a2036', '#a3472f', '#f4c04e', '#e8a08a'], iris: ['#7a3d08', '#ffd76a'], ek: ['kurdele'] }
 };
 const VS = `#include <common>
 #include <skinning_pars_vertex>
-varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; uniform float uOut; uniform float uBias; uniform float uAsp; varying float vK;
-void main(){ vUv=uv; vK=1.;
+varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; varying vec3 vP; uniform float uOut; uniform float uBias; uniform float uAsp; uniform float uSoft; varying float vK; varying float vT;
+#ifdef DECAL
+varying vec3 vD;
+#endif
+void main(){ vUv=uv; vP=position; vK=1.; vT=.5;
 #ifdef USE_COLOR
 vK=color.r;
 #endif
 #ifdef USE_COLOR_ALPHA
-vK=color.r;
+vK=color.r; vT=color.a;
 #endif
 #include <beginnormal_vertex>
 #include <skinbase_vertex>
@@ -23,40 +26,80 @@ vK=color.r;
 #include <skinning_vertex>
 vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); vV=normalize(cameraPosition-w.xyz); vec4 p=projectionMatrix*viewMatrix*w;
 #ifdef OUTLINE
-vec2 n=normalize((projectionMatrix*viewMatrix*vec4(vN,0.)).xy+1e-5); p.xy+=n*vec2(1./uAsp,1.)*min(uOut*p.w,.0042*projectionMatrix[1][1]); vec4 q=viewMatrix*w; q.z-=.009*-q.z*uBias; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
+vec2 n=normalize((projectionMatrix*viewMatrix*vec4(vN,0.)).xy+1e-5); p.xy+=n*vec2(1./uAsp,1.)*(uSoft>.07?1.1:1.)*min(max(uOut*p.w,.0015*projectionMatrix[1][1]),.0052*projectionMatrix[1][1]); vec4 q=viewMatrix*w; q.z-=.009*-q.z*uBias; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
 #endif
 #ifdef DECAL
+mat3 hm=mat3(modelMatrix);
+#ifdef USE_SKINNING
+hm=hm*mat3(skinMatrix);
+#endif
+vD=(cameraPosition-w.xyz)*hm; // bakış yönü, başın kendi ekseninde
 vec4 q=viewMatrix*w; q.z+=.0075; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
 #endif
 gl_Position=p; }`;
-const FS = `varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; uniform vec3 uC,uS,uL,uLC,uAmb,uRim,uH0,uH1,uH2,uHS; uniform vec2 uOff; uniform float uKind,uTone,uGlow,uIr,uAl,uLin; uniform vec3 uI0,uI1; uniform sampler2D uMap; varying float vK;
+const FS = `varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; varying vec3 vP; uniform float uFab; uniform vec3 uC,uS,uL,uLC,uAmb,uRim,uH0,uH1,uH2,uHS; uniform vec2 uOff; uniform float uKind,uTone,uGlow,uIr,uAl,uLin,uSoft; uniform vec3 uI0,uI1; uniform sampler2D uMap; varying float vK; varying float vT;
+#ifdef DECAL
+varying vec3 vD; uniform vec4 uMo;
+// ağız içi: yüzeydeki noktadan içeri ışın gider; önce kavisli üst dişler, sonra dil, en arkada karanlık boşluk (metre)
+vec3 agizIci(vec2 c,vec3 r,float gol){ vec2 p=vec2((c.x-.5)*.072,(1.-c.y)*.054); vec2 e=r.xy/max(-r.z,.25); vec3 o;
+ vec2 b=p+e*.024; float ic=length((b-vec2(0.,.026))/vec2(.017,.015)); o=mix(vec3(.42,.075,.13),vec3(.13,.022,.055),smoothstep(.15,1.15,ic));
+ if(uMo.y>0.){ vec3 ce=vec3(0.,uMo.y-.0050,-.0125),ra=vec3(.0112,.0078,.0105),q0=(vec3(p,0.)-ce)/ra,qd=vec3(e,-1.)/ra; float A=dot(qd,qd),B=dot(q0,qd),C=dot(q0,q0)-1.,D=B*B-A*C; float t=(-B-sqrt(max(D,0.)))/A; vec3 n=q0+qd*t; float kd=smoothstep(0.,.12*A,D); vec3 dil=mix(vec3(.60,.20,.25),vec3(.95,.50,.49),smoothstep(-.25,.75,n.y*.65+n.z*.55)); dil*=1.-.16*exp(-pow(n.x*7.,2.))*step(0.,n.z); o=mix(o,dil,kd); }
+ if(uMo.x>0.){ vec2 h=p+e*.0030; h=p+e*(.0030+9.*h.x*h.x); float al=uMo.x+4.*h.x*h.x; float fw=fwidth(h.y)+1e-5; float m=smoothstep(al-fw,al+fw,h.y); float kal=smoothstep(al-.0011-fw,al-.0011+fw,h.y); o*=1.-.45*smoothstep(al-.0045,al,h.y); o=mix(o,vec3(.78,.70,.74),kal*(1.-m)); vec3 di=vec3(1.,.985,.965)*mix(1.,.72,smoothstep(.0060,.0135,abs(h.x))); o=mix(o,di,m); }
+ return o*mix(.74,1.,gol); }
+#endif
+// kumaş: duruş pozundaki konumdan hesaplanır, hareket edince kaymaz; piksele sığmayan sıklıkta kendiliğinden söner
+float rs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float gur(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(rs(i),rs(i+vec3(1,0,0)),f.x),mix(rs(i+vec3(0,1,0)),rs(i+vec3(1,1,0)),f.x),f.y),mix(mix(rs(i+vec3(0,0,1)),rs(i+vec3(1,0,1)),f.x),mix(rs(i+vec3(0,1,1)),rs(i+vec3(1,1,1)),f.x),f.y),f.z); }
+float dal(float c,float f){ return cos(6.2832*c)*(1.-smoothstep(.14,.36,f)); }
+float cz(float x,float w){ float f=fwidth(x)+1e-6; return (1.-smoothstep(w,w+f*1.2,abs(x)))*min(1.,w*2.4/f); }
+void kumas(inout float d,inout vec3 m,inout float ip){ vec3 p=vP; float y=p.y-.034,n=gur(p*24.)*.6+gur(p*66.)*.4-.5; float nk=uFab>2.5?.045:.10; d+=n*nk; m*=1.+n*nk;
+ if(uFab<1.5){ float a=atan(p.x,p.z)*.105,ya=abs(p.x),xs=.0325+.0145*exp(-pow((y-1.205)/.075,2.)),s=ya-xs,f1=fwidth(p.x)+fwidth(p.y); bool ek=y<1.043,yk=y>1.300; float c=a/(ek||yk?.0056:.0088),r=dal(c,f1/.0088),v=abs(fract(c)-.5);
+  float h=ek||yk?r*.9:s<0.?r*.65+dal(y/.0050+v*1.5,f1/.0050)*.45:dal((a+y)/.0072,f1/.0072)*dal((a-y)/.0072,f1/.0072)*.95; m*=1.12+h*.42; d+=h*.05; float gk=exp(-pow((y-1.108-.10*p.x*p.x/.01*.1)/.020,2.))*smoothstep(.085,.02,ya); m*=1.-.20*gk; d-=.05*gk; m*=1.+.16*exp(-pow((y-1.178)/.030,2.))*smoothstep(.090,.02,ya); // göğüs hattı: altta yumuşak kumaş gölgesi, üstte hafif ışık
+ 
+  if(!yk){ float l=max(ek?0.:cz(s,.0008),cz(y-1.043,.0009)); m*=1.-.62*l; ip=max(ek?0.:(cz(s-.0032,.00055)+cz(s+.0032,.00055))*step(fract(y/.0066),.60),cz(y-1.0468,.00055)*step(fract(a/.0066),.60)); } }
+ else if(uFab<2.5){ if(y>.30&&y<1.345&&(uFab<2.1||length(p.xz)<.24)){ float t=(p.x+p.y+p.z)/.0036; m*=1.04+.24*dal(t,(fwidth(p.x)+fwidth(p.y))/.0036); } if(y>.70&&y<.80&&length(p.xz)>.12)ip=cz(y-.7835,.0008)*step(fract(atan(p.x,p.z)*22.),.60); }
+ else if(y<1.36){ m*=1.+.05*dal((p.x+p.z)/.0030,(fwidth(p.x)+fwidth(p.y))/.0030)*dal(p.y/.0030,(fwidth(p.x)+fwidth(p.y))/.0030); if(length(p.xz)<.158&&y>1.03)ip=max(cz(y-1.1915,.00065),cz(y-1.0395,.00065))*step(fract(atan(p.x,p.z)*21.),.60); } }
 void main(){
 #ifdef OUTLINE
-vec3 o=uS*(uAmb+uLC*.35)*.42; if(uLin>0.)o=pow(o,vec3(2.2))*uLin; gl_FragColor=vec4(o,1.); return;
+vec3 o=uS*(uAmb+uLC*.35)*(uSoft>.07?.10:uSoft>.05?.22:.30); if(uLin>0.)o=pow(o,vec3(2.2))*uLin; gl_FragColor=vec4(o,1.); return;
 #endif
-vec3 N=normalize(vN),V=normalize(vV); if(!gl_FrontFacing)N=-N; float d=dot(N,uL)*.5+.5-(1.-vK)*2.; float a=1.; vec3 base=uC,sh=uS; float hi=0.;
-if(uKind>.5&&uKind<1.5){ vec4 t=texture2D(uMap,vUv+uOff); a=t.a; if(a<.01)discard; base=t.rgb; if(uIr>.5){ float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),q=smoothstep(.42,.62,(mx-mn)/(mx+.001))*smoothstep(.22,.42,mx)*smoothstep(.85,.97,a); base=mix(base,mix(uI0,uI1,smoothstep(.05,.75,base.g))*(.55+.5*mx),q); } sh=base*vec3(.90,.78,.82); }
-if(uKind>1.5&&uKind<2.5){ vec4 t=texture2D(uMap,vUv); base=t.r<.5?mix(uH0,uH1,t.r*2.):mix(uH1,uH2,t.r*2.-1.); base*=.82+.36*t.b; sh=base*vec3(.50,.42,.58); vec3 H=normalize(uL+V); hi=t.g*smoothstep(.15,.75,1.-abs(dot(N,V)-.62)*1.6)*smoothstep(.25,.75,d); }
-float w=.035+fwidth(d); float k=smoothstep(.46-w,.46+w,d); float k2=smoothstep(.24-w,.24+w,d);
-vec3 c=mix(mix(sh*.80,sh,k2),base,k)*(uAmb+uLC*mix(.55,1.,k));
-if(uKind>1.5&&uKind<2.5)c=mix(c,uHS*(uAmb+uLC),hi*.75);
+vec3 N=normalize(vN),V=normalize(vV); if(!gl_FrontFacing)N=-N; float d=dot(N,uL)*.5+.5-(1.-vK)*2.; float a=1.; vec3 base=uC,sh=uS; float hi=0.; if(uFab>.5){ vec3 m=vec3(1.); float ip=0.; kumas(d,m,ip); base*=m; sh*=m; vec3 iplik=uFab<1.5?uC*1.35+.19:uFab<2.5?uC*1.4+.22:uC*.66; base=mix(base,iplik,ip*.85); sh=mix(sh,iplik*.6,ip*.85); }
+if(uKind>.5&&uKind<1.5){ vec2 du=vec2(0.);
+#ifdef DECAL
+vec3 R=-normalize(vD);
+if(uMo.w<.5){ vec2 g=vUv*vec2(4096.,3072.); g=vec2(abs(g.x-512.)-278.,g.y-414.)/vec2(122.,130.); if(vUv.y+uOff.y<.5)du=clamp(R.xy/max(-R.z,.3),-1.,1.)*vec2(1.,-1.)*.0020/vec2(.624,.468)*(1.-smoothstep(.74,1.20,length(g))); } // iris, kirpiğin gerisinde kayar
+#endif
+vec4 t=texture2D(uMap,vUv+uOff+du); a=t.a; if(a<.01)discard; base=t.rgb;
+#ifdef DECAL
+if(uMo.w>.5){ vec2 mu=vUv+uOff+vec2(0.,.5); float mk=texture2D(uMap,mu).a; if(mk>.003){ float gol=texture2D(uMap,mu-vec2(.0,.0075),2.).a*texture2D(uMap,mu-vec2(.003,.003),2.).a; base=mix(base,agizIci(vUv*4.,R,smoothstep(.1,1.,gol)),mk); a=max(a,mk); } }
+#endif
+if(uIr>.5){ float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),q=smoothstep(.10,.28,(mx-mn)/(mx+.001))*smoothstep(.05,.14,mx)*smoothstep(.85,.97,a)*step(vUv.y+uOff.y,.5); base=mix(base,mix(uI0,uI1,smoothstep(.05,.75,base.g))*(.55+.5*mx)*smoothstep(.02,.50,mx),q); } sh=base*vec3(.90,.78,.82); }
+if(uKind>1.5&&uKind<2.5){ vec4 t=texture2D(uMap,vUv); base=t.r<.5?mix(uH0,uH1,t.r*2.):mix(uH1,uH2,t.r*2.-1.); base*=.66+.62*t.b; sh=base*vec3(.54,.47,.62); vec3 H=normalize(uL+V); hi=t.g*smoothstep(.15,.75,1.-abs(dot(N,V)-.62)*1.6)*smoothstep(.30,.55,d); }
+float w=(uSoft>.07?.085:uSoft)+fwidth(d),es=uSoft>.07?.60:.46; float k=smoothstep(es-w,es+w,d); float k2=smoothstep(.24-w,.24+w,d);
+vec3 c=mix(mix(sh*.80,sh,k2),base,k)*(uAmb+uLC*mix(uSoft>.07?.82:.55,1.,k));
+if(uSoft>.07)c*=mix(vec3(.985,.955,.95),vec3(1.),smoothstep(.55,.90,d)); // tende geniş, yumuşak ara ton: yanak ve çene yuvarlak görünür
+if(uSoft>.07)c+=base*vec3(.02,-.004,-.004)*2.*k*(1.-k);
+if(uSoft>.07){ float tn=clamp((.5-vT)*2.,0.,1.); c*=mix(vec3(1.),vec3(.83,.655,.625),tn*mix(.55,1.,k)); c+=uLC*vec3(.105,.095,.085)*max(vT-.5,0.)*2.*k; } // çizer gölgesi: önden ışıkta da kalır
+if(uKind>1.5&&uKind<2.5)c=mix(c,uHS*(uAmb+uLC),hi*.85);
 if(uKind>2.5&&uKind<3.5){ float s=pow(max(dot(N,normalize(uL+V)),0.),40.); c+=uLC*smoothstep(.2,.5,s)*.6; c*=.75+.5*smoothstep(-.3,.6,N.y); }
+if(uKind<.5&&uSoft<.07)c*=mix(vec3(.90,.885,.93),vec3(1.),smoothstep(.62-w,.62+w,d)); // kumaşta ikinci, açık gölge
 if(uKind<.5&&uTone>0.){ float s=max(dot(N,normalize(uL+V)),0.); c+=uLC*smoothstep(.90,.97,s)*uTone; }
-float f=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.5,dot(N,normalize(vec3(-uL.x,.35,-abs(uL.z)*.6)))+.45); c+=uRim*smoothstep(.22,.55,f)*(uKind>.5&&uKind<1.5?0.:uKind>1.5&&uKind<2.5?.16:.5);
+float f=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.5,dot(N,normalize(vec3(-uL.x,.35,-abs(uL.z)*.6)))+.45); c+=uRim*smoothstep(.22,.55,f)*(uKind>.5&&uKind<1.5?0.:uKind>1.5&&uKind<2.5?.07:uSoft>.07?.14:.5);
 c+=base*uGlow; if(uLin>0.)c=pow(max(c,0.),vec3(2.2))*uLin; gl_FragColor=vec4(c,a*uAl); }`;
 export const EYE = { open: 0, half: 1, closed: 2, happy: 3, wink: 4, wide: 5, focus: 6, soft: 7 }, MOUTH = { smile: 0, a: 1, i: 2, u: 3, e: 4, o: 5, grin: 6, rest: 7 };
-export class Ezgi {
+const IC = { 1: [180, 262], 2: [206, 0], 3: [0, 0], 4: [188, 250], 5: [0, 256], 6: [198, 264] }; // ağız içi: üst dişin alt kenarı, dilin tepesi (hücre pikseli)
+export class Tizemi {
   constructor(T, gltf, { tex, linear = false } = {}) {
-    this.T = T; this.root = gltf.scene; this.bones = {}; this.lin = linear; this.u = { uL: { value: new T.Vector3(0.45, 0.62, 0.64).normalize() }, uLC: { value: new T.Color(0.62, 0.62, 0.62) }, uAmb: { value: new T.Color(0.42, 0.42, 0.42) }, uRim: { value: new T.Color(0.9, 0.8, 0.8) }, uOut: { value: 0.0017 }, uAsp: { value: 1 }, uBias: { value: 1 }, uLin: { value: linear ? 1 : 0 } }; this.m = {}; this.ek = {}; const u = this.u;
-    const mk = (n, kind, o = {}) => (this.m[n] = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...u, uC: { value: new T.Color(1, 1, 1) }, uS: { value: new T.Color(0.5, 0.4, 0.5) }, uH0: { value: new T.Color() }, uH1: { value: new T.Color() }, uH2: { value: new T.Color() }, uHS: { value: new T.Color() }, uOff: { value: new T.Vector2() }, uKind: { value: kind }, uTone: { value: 0 }, uGlow: { value: 0 }, uIr: { value: 0 }, uAl: { value: 1 }, uI0: { value: new T.Color() }, uI1: { value: new T.Color() }, uMap: { value: null } }, side: T.DoubleSide, vertexColors: n === 'ten', ...o }));
+    this.T = T; this.root = gltf.scene; this.bones = {}; this.lin = linear; this.u = { uL: { value: new T.Vector3(0.45, 0.62, 0.64).normalize() }, uLC: { value: new T.Color(0.62, 0.62, 0.62) }, uAmb: { value: new T.Color(0.42, 0.42, 0.42) }, uRim: { value: new T.Color(0.9, 0.8, 0.8) }, uOut: { value: 0.0046 }, uAsp: { value: 1 }, uBias: { value: 1 }, uLin: { value: linear ? 1 : 0 } }; this.m = {}; this.ek = {}; const u = this.u;
+    const mk = (n, kind, o = {}) => (this.m[n] = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...u, uC: { value: new T.Color(1, 1, 1) }, uS: { value: new T.Color(0.5, 0.4, 0.5) }, uH0: { value: new T.Color() }, uH1: { value: new T.Color() }, uH2: { value: new T.Color() }, uHS: { value: new T.Color() }, uOff: { value: new T.Vector2() }, uKind: { value: kind }, uTone: { value: 0 }, uFab: { value: { orgu: 1, siyah: 2, kirmizi: 2.2, beyaz: 3 }[n] || 0 }, uSoft: { value: n === 'ten' ? 0.085 : n === 'hair' ? 0.06 : 0.045 }, uGlow: { value: 0 }, uIr: { value: 0 }, uAl: { value: 1 }, uI0: { value: new T.Color() }, uI1: { value: new T.Color() }, uMo: { value: new T.Vector4(0, 0, 0, n === 'agiz' ? 1 : 0) }, uMap: { value: null } }, side: T.DoubleSide, vertexColors: n === 'ten', ...o }));
     const add = []; this.root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (!o.isMesh) return; const n = o.material.name, kind = n === 'goz' || n === 'agiz' ? 1 : n === 'hair' ? 2 : n === 'metal' ? 3 : 0; o.frustumCulled = false; o.material = this.m[n] || mk(n, kind, kind === 1 ? { transparent: true, depthWrite: false, side: T.FrontSide, defines: { DECAL: 1 } } : n === 'cam' ? { transparent: true, depthWrite: false } : {}); const mat = this.m[n]; if (kind === 1) { mat.uniforms.uMap.value = tex[n]; o.renderOrder = 2; } if (kind === 2) mat.uniforms.uMap.value = tex.sac; if (n === 'cam') { mat.uniforms.uAl.value = 0.42; mat.uniforms.uGlow.value = 0.35; mat.uniforms.uTone.value = 0.7; o.renderOrder = 3; } let g = o; while (g && !/^ek_/.test(g.name)) g = g.parent; if (g) (this.ek[g.name.slice(3).split('_')[0].replace(/[.\d]+$/, '')] ||= []).push(o); if (n === 'isik') mat.uniforms.uGlow.value = 0.9; if (n === 'siyah') mat.uniforms.uTone.value = 0.05; if (kind !== 1 && n !== 'isik' && n !== 'cam') add.push(o); });
     this.outs = add.map((o) => { const k = new T.SkinnedMesh(o.geometry, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: { OUTLINE: 1 }, uniforms: o.material.uniforms, side: T.BackSide })); k.bind(o.skeleton, o.bindMatrix); k.frustumCulled = false; k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); o.parent.add(k); for (const e in this.ek) if (this.ek[e].includes(o)) this.ek[e].push(k); return k; });
     this.rest = {}; for (const n in this.bones) this.rest[n] = this.bones[n].quaternion.clone(); this.setup(); this.style('sahne'); this.eyes('open'); this.mouth('smile');
   }
   // renkler ham sRGB tutulur; doğrusal çizim hattında (linear) gölgelendirici çıkışta çevirir
   col(h) { const n = parseInt(h.slice(1), 16); return new this.T.Color().setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, this.T.ColorManagement ? this.T.ColorManagement.workingColorSpace : undefined); }
-  style(id) { const s = STYLES[id] || STYLES.sahne; this.sid = id; const sh = { ten: [0.93, 0.66, 0.63], beyaz: [0.72, 0.68, 0.80], siyah: [0.42, 0.36, 0.55], kirmizi: [0.58, 0.32, 0.46], metal: [0.5, 0.5, 0.62], isik: [1, 0.7, 0.7] }; for (const n in this.m) { const U = this.m[n].uniforms; if (n === 'hair') { ['uH0', 'uH1', 'uH2', 'uHS'].forEach((k, i) => U[k].value.copy(this.col(s.hair[i]))); U.uS.value.copy(this.col(s.hair[0])).multiplyScalar(0.6); continue; } if (n === 'goz') { U.uIr.value = s.iris ? 1 : 0; if (s.iris) { U.uI0.value.copy(this.col(s.iris[0])); U.uI1.value.copy(this.col(s.iris[1])); } } const h = n === 'ten' ? s.skin : n === 'cam' ? s.isik : s[n]; if (!h) continue; U.uC.value.copy(this.col(h)); const q = sh[n] || [0.6, 0.55, 0.65]; U.uS.value.setRGB(U.uC.value.r * q[0], U.uC.value.g * q[1], U.uC.value.b * q[2]); } for (const e in this.ek) for (const o of this.ek[e]) o.visible = s.ek.includes(e); }
-  cell(n, i) { const m = this.m[n]; if (m) m.uniforms.uOff.value.set((i % 4) * 0.25, (i >> 2) * 0.5); }
+  style(id) { const s = STYLES[id] || STYLES.sahne; this.sid = id; const sh = { ten: [0.89, 0.775, 0.77], beyaz: [0.72, 0.68, 0.80], siyah: [0.42, 0.36, 0.55], orgu: [0.50, 0.42, 0.60], kirmizi: [0.58, 0.32, 0.46], metal: [0.5, 0.5, 0.62], isik: [1, 0.7, 0.7] }; for (const n in this.m) { const U = this.m[n].uniforms; if (n === 'hair') { ['uH0', 'uH1', 'uH2', 'uHS'].forEach((k, i) => U[k].value.copy(this.col(s.hair[i]))); U.uS.value.copy(this.col(s.hair[0])).multiplyScalar(0.6); continue; } if (n === 'goz') { U.uIr.value = s.iris ? 1 : 0; if (s.iris) { U.uI0.value.copy(this.col(s.iris[0])); U.uI1.value.copy(this.col(s.iris[1])); } } const h = n === 'ten' ? s.skin : n === 'cam' ? s.isik : n === 'orgu' ? s.siyah : s[n]; if (!h) continue; U.uC.value.copy(this.col(h)); const q = sh[n] || [0.6, 0.55, 0.65]; U.uS.value.setRGB(U.uC.value.r * q[0], U.uC.value.g * q[1], U.uC.value.b * q[2]); } for (const e in this.ek) for (const o of this.ek[e]) o.visible = s.ek.includes(e); }
+  cell(n, i) { const m = this.m[n]; if (m) m.uniforms.uOff.value.set((i % 4) * 0.25, (i >> 2) * 0.25); if (n === 'agiz' && m) { const y = (p) => (p ? (384 - p) * 0.000140625 : 0), a = IC[i] || [0, 0]; m.uniforms.uMo.value.set(y(a[0]), y(a[1]), 0, 1); } }
   eyes(k) { this.cell('goz', EYE[k] ?? k); } mouth(k) { this.cell('agiz', MOUTH[k] ?? k); }
   // ---- iskelet: açılar derece, modelin kendi eksenlerinde (x: kendi solu, y: yukarı, z: ön) ve üst kemiğe göre
   setup() {
@@ -70,10 +113,10 @@ export class Ezgi {
   // p: { kemik: [x, y, z], hip: [x, y, z] (metre), footL/footR: [x, y, z, yön], parmak: {L, R: 0 açık - 1 yumruk} }
   apply(p) {
     for (const n in this.R) if (!/^(kuyruk|sacYan|etek)/.test(n)) this.rot(n, ...(p[n] || [0, 0, 0])); const h = p.hip || [0, 0, 0], H = this.bones.hips; H.position.copy(this.R.hips.lp); if (H.parent) { const v = this._v[0].set(h[0], h[1], h[2]); H.position.add(v); }
-    for (const s of ['L', 'R']) { const c = (p.fist && p.fist[s]) ?? 0.25, sg = s === 'L' ? 1 : -1, pt = p.point && p.point[s], vs = p.peace && p.peace[s]; for (const f of ['index', 'middle', 'ring', 'little']) for (let k = 1; k <= 3; k++) { const open = (pt && f === 'index') || (vs && (f === 'index' || f === 'middle')); const a = open ? 2 : (vs || pt ? 1 : c) * (k === 1 ? 72 : k === 2 ? 92 : 60); this.curl(`${f}${k}${s}`, a, s); } for (let k = 1; k <= 3; k++) this.curl(`thumb${k}${s}`, ((vs || pt) ? 0.9 : c) * (k === 1 ? 40 : 38), s, 1); }
+    for (const s of ['L', 'R']) { const c = (p.fist && p.fist[s]) ?? 0.25, sg = s === 'L' ? 1 : -1, pt = p.point && p.point[s], vs = p.peace && p.peace[s]; for (const f of ['index', 'middle', 'ring', 'little']) for (let k = 1; k <= 3; k++) { const open = (pt && f === 'index') || (vs && (f === 'index' || f === 'middle')); const a = open ? -11 : (vs || pt ? 1 : Math.min(1, c * YUM[f])) * (k === 1 ? 72 : k === 2 ? 92 : 60); this.curl(`${f}${k}${s}`, a, s, 0, vs && open && k === 1 ? (f === 'index' ? 13 : -11) : 0); } for (let k = 1; k <= 3; k++) this.curl(`thumb${k}${s}`, ((vs || pt) ? 0.9 : c) * (k === 1 ? 40 : 38), s, 1); }
     this.root.updateMatrixWorld(true); for (const s of ['L', 'R']) this.leg(s, p['foot' + s + 'At'] || [0, 0, 0, 0]);
   }
-  curl(n, deg, s, th) { const r = this.R[n]; if (!r) return; const T = this.T, h = this.R['hand' + s], f = this.R['middle1' + s], a = this._v[1].copy(f.p).sub(h.p).normalize(), side = this._v[2].set(0, 0, 1).addScaledVector(a, -a.z).normalize(); const sg = s === 'L' ? -1 : 1; let ax = side; if (th) ax = this._v[3].copy(side).multiplyScalar(0.55).addScaledVector(a, -1).normalize(); this._q.setFromAxisAngle(ax, sg * deg * Math.PI / 180); const P = this.R[r.par].q; this.bones[n].quaternion.copy(this._q2.copy(P).invert()).multiply(this._q).multiply(P).multiply(r.l); }
+  curl(n, deg, s, th, ac = 0) { const r = this.R[n]; if (!r) return; const T = this.T, h = this.R['hand' + s], f = this.R['middle1' + s], a = this._v[1].copy(f.p).sub(h.p).normalize(), side = this._v[2].set(0, 0, 1).addScaledVector(a, -a.z).normalize(); const sg = s === 'L' ? -1 : 1; let ax = side; if (th) ax = this._v[3].copy(side).multiplyScalar(0.55).addScaledVector(a, -1).normalize(); this._q.setFromAxisAngle(ax, sg * deg * Math.PI / 180); if (ac) this._q.premultiply(this._q2.setFromAxisAngle(this._v[3].crossVectors(a, side).normalize(), ac * Math.PI / 180)); const P = this.R[r.par].q; this.bones[n].quaternion.copy(this._q2.copy(P).invert()).multiply(this._q).multiply(P).multiply(r.l); }
   wq(n, q) { const b = this.bones[n]; b.parent.getWorldQuaternion(this._q2); b.quaternion.copy(this._q2.invert()).multiply(q); b.updateMatrixWorld(true); }
   // iki kemikli bacak çözümü: ayak yerinde kalır
   leg(s, at) {
@@ -85,10 +128,10 @@ export class Ezgi {
   physics(dt) {
     const T = this.T; dt = Math.min(dt, 0.05); const n = Math.max(1, Math.ceil(dt / 0.0125)), h = dt / n, A = new T.Vector3(), q = new T.Quaternion(), t = new T.Vector3(), v = new T.Vector3(), P = (b, x, y, z) => this.bones[b].localToWorld(new T.Vector3(x, y, z)); this.root.updateMatrixWorld(true); const s = this.root.getWorldScale(new T.Vector3()).x, C = this.colliders(s);
     const E = this.springs.filter((c) => c[0].skirt), D = this._d ||= E.map(() => new T.Vector3());
-    for (let i = 0; i < n; i++) { if (E[0][0].t) for (let l = 0; l < 2; l++) { E.forEach((c, m) => D[m].copy(c[l].cur).sub(c[l].t)); E.forEach((c, m) => { const a = D[(m + E.length - 1) % E.length], b = D[(m + 1) % E.length]; c[l].cur.addScaledVector(D[m], -0.3).addScaledVector(a, 0.15).addScaledVector(b, 0.15); }); } for (const c of this.springs) for (const j of c) { const b = this.bones[j.n], r = this.R[j.n]; b.getWorldPosition(A); b.parent.getWorldQuaternion(q); const pr = this.R[r.par].q; const dir = j.rest.clone().normalize().applyQuaternion(pr.clone().invert()).applyQuaternion(q); t.copy(A).addScaledVector(dir, j.len * s); j.t = (j.t || new T.Vector3()).copy(t); if (!j.cur || j.cur.distanceTo(t) > 0.9 * s) { j.cur = t.clone(); j.prev = t.clone(); } v.copy(j.cur).sub(j.prev).multiplyScalar(Math.exp(-j.d * h)); j.prev.copy(j.cur); j.cur.add(v).addScaledVector(t.sub(j.cur), Math.min(1, j.k * h * h * 9)); j.cur.y -= j.g * h * h * s; const fix = () => { v.copy(j.cur).sub(A).normalize(); j.cur.copy(A).addScaledVector(v, j.len * s); }; fix(); const L = j.skirt ? C.skirt : j.col ? C.hair : null; if (L) { for (const [p0, p1, rad] of L) { const ab = v.copy(p1).sub(p0), u = Math.max(0, Math.min(1, j.cur.clone().sub(p0).dot(ab) / (ab.lengthSq() + 1e-9))), cp = p0.clone().addScaledVector(ab, u), e = j.cur.clone().sub(cp), l = e.length(); if (l < rad) j.cur.copy(cp).addScaledVector(e.multiplyScalar(1 / (l + 1e-6)), rad); } fix(); }
+    for (let i = 0; i < n; i++) { if (E[0][0].t) for (let l = 0; l < 2; l++) { E.forEach((c, m) => D[m].copy(c[l].cur).sub(c[l].t)); E.forEach((c, m) => { const a = D[(m + E.length - 1) % E.length], b = D[(m + 1) % E.length]; c[l].cur.addScaledVector(D[m], -0.3).addScaledVector(a, 0.15).addScaledVector(b, 0.15); }); } for (const c of this.springs) for (const j of c) { const b = this.bones[j.n], r = this.R[j.n]; b.getWorldPosition(A); b.parent.getWorldQuaternion(q); const pr = this.R[r.par].q; const dir = j.rest.clone().normalize().applyQuaternion(pr.clone().invert()).applyQuaternion(q); t.copy(A).addScaledVector(dir, j.len * s); j.t = (j.t || new T.Vector3()).copy(t); if (!j.cur || j.cur.distanceTo(t) > 0.9 * s) { j.cur = t.clone(); j.prev = t.clone(); } v.copy(j.cur).sub(j.prev).multiplyScalar(Math.exp(-j.d * h)); j.prev.copy(j.cur); j.cur.add(v).addScaledVector(t.sub(j.cur), Math.min(1, j.k * h * h * 9)); j.cur.y -= j.g * h * h * s; const fix = () => { v.copy(j.cur).sub(A).normalize(); j.cur.copy(A).addScaledVector(v, j.len * s); }; fix(); const L = j.skirt ? C.skirt : j.col ? C.hair : null; if (L) { for (const [p0, p1, r0] of L) { const rad = j.skirt && j.n.endsWith('b') ? r0 * 1.24 : r0; const ab = v.copy(p1).sub(p0), u = Math.max(0, Math.min(1, j.cur.clone().sub(p0).dot(ab) / (ab.lengthSq() + 1e-9))), cp = p0.clone().addScaledVector(ab, u), e = j.cur.clone().sub(cp), l = e.length(); if (l < rad) j.cur.copy(cp).addScaledVector(e.multiplyScalar(1 / (l + 1e-6)), rad); } fix(); }
       const nd = v.copy(j.cur).sub(A).normalize(), dq = new T.Quaternion().setFromUnitVectors(dir, nd); this.wq(j.n, dq.multiply(q).multiply(pr.clone().invert()).multiply(r.q)); } }
   }
-  colliders(s) { const T = this.T, w = (n) => this.bones[n].getWorldPosition(new T.Vector3()); const kL = w('lowerLegL'), kR = w('lowerLegR'), hL = w('upperLegL'), hR = w('upperLegR'), N = w('neck'), S = w('spine'), H = w('head'); return { skirt: [[hL, kL, 0.094 * s], [hR, kR, 0.094 * s]], hair: [[S, N, 0.150 * s], [w('upperArmL'), w('lowerArmL'), 0.055 * s], [H.clone(), H.clone().add(new T.Vector3(0, 0.09 * s, 0)), 0.115 * s]] }; }
+  colliders(s) { const T = this.T, w = (n) => this.bones[n].getWorldPosition(new T.Vector3()); const kL = w('lowerLegL'), kR = w('lowerLegR'), hL = w('upperLegL'), hR = w('upperLegR'), N = w('neck'), S = w('spine'), H = w('head'); return { skirt: [[hL, kL, 0.084 * s], [hR, kR, 0.084 * s]], hair: [[S, N, 0.150 * s], [w('upperArmL'), w('lowerArmL'), 0.055 * s], [H.clone(), H.clone().add(new T.Vector3(0, 0.09 * s, 0)), 0.115 * s]] }; }
   // Canlı gösteri. c: { t (sn), beat (kesirli vuruş), kind ('intro' | 'verse' | 'chorus' ...), energy 0-1, on (şu an söylüyor), hi 0-1 (tizlik), long, since (hecenin başından beri sn), vowel, cheer, sad 0-1 }. this.force: tek hareketi zorlar
   perform(dt, c) {
     const S = (this.sh ||= { mv: 'idle', old: 'idle', k: 1, bar: -1, bl: 2, sd: 7, on: 0, up: 0, sad: 0, ly: 0 }), rnd = () => ((S.sd = (S.sd * 16807) % 2147483647) / 2147483647), D = (a, b, r) => a + (b - a) * (1 - Math.exp(-r * dt)), bar = Math.floor(c.beat / 8), sad = c.sad || 0, big = c.kind === 'chorus' || c.kind === 'drop' || c.kind === 'solo';
@@ -104,17 +147,18 @@ export class Ezgi {
 }
 // ---- hareketler: b vuruş sayacı (kesirli), e enerji 0-1. Her biri duruş döndürür.
 const sn = Math.sin, cs = Math.cos, PI2 = Math.PI * 2, ease = (x) => x * x * (3 - 2 * x), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), pulse = (b) => Math.pow(0.5 + 0.5 * cs(PI2 * b), 1.6);
+const YUM = { index: 0.70, middle: 0.95, ring: 1.12, little: 1.26 }; // gevşek el: serçeye doğru daha kıvrık
 export const MOVES = {
   // sakin bekleme: nefes, hafif ağırlık aktarma
   idle: (b, t) => { const s = sn(t * 0.7), br = sn(t * 1.9); return { hip: [0.016 * s, -0.006, 0], hips: [0, 4 * s, 2.2 * s], spine: [1 + br, -2 * s, -2.6 * s], chest: [-1 - br * 0.8, -1.5 * s, -1.2 * s], neck: [2, 2 * s, 1.5 * s], head: [1 + sn(t * 0.9) * 2, 5 * sn(t * 0.43), -2 * s], shoulderL: [0, 0, 1 + br], shoulderR: [0, 0, -1 - br], upperArmL: [4, 0, -27 + br], upperArmR: [4, 0, 27 - br], lowerArmL: [-22, 0, 8], lowerArmR: [-26, 0, -8], handL: [0, 0, 4], handR: [0, 0, -4], footLAt: [0.012, 0, -0.012, 12], footRAt: [-0.014, 0, 0.022, -14], fist: { L: 0.28, R: 0.28 } }; },
   // şarkı söyleme: bir el kalpten açılır, kalça vuruşu taşır
-  sing: (b, t, e = 0.7) => { const p = pulse(b), s = sn(Math.PI * b), o = 0.5 + 0.5 * sn(PI2 * b / 8 - 0.6); return { hip: [0.026 * s, -0.010 - 0.016 * p * e, 0], hips: [0, 7 * s, 4 * s], spine: [2 * p, -4 * s, -4 * s], chest: [-3 - 3 * o, -4 * s, -2 * s], neck: [1, 3 * s, 2 * s], head: [-3 - 4 * o + 3 * p, 6 * sn(PI2 * b / 8), 4 * s], shoulderL: [0, 0, 4 * o], upperArmL: [-46 - 26 * o, 12 + 24 * o, -10 + 26 * o], lowerArmL: [-78 + 46 * o, -30 + 34 * o, 0], handL: [-12 + 8 * p, 0, 8], upperArmR: [-10 - 6 * p, 0, 24], lowerArmR: [-58 - 8 * p, 18, 0], handR: [0, 0, -6], footLAt: [0.02, 0, 0, 14], footRAt: [-0.02, 0, 0.02, -12, 0], fist: { L: 0.12 + 0.2 * (1 - o), R: 0.55 } }; },
+  sing: (b, t, e = 0.7) => { const p = pulse(b), s = sn(Math.PI * b), o = 0.5 + 0.5 * sn(PI2 * b / 8 - 0.6); return { hip: [0.026 * s, -0.010 - 0.016 * p * e, 0], hips: [0, 7 * s, 4 * s], spine: [2 * p, -4 * s, -4 * s], chest: [-3 - 3 * o, -4 * s, -2 * s], neck: [1, 3 * s, 2 * s], head: [-3 - 4 * o + 3 * p, 6 * sn(PI2 * b / 8), 4 * s], shoulderL: [0, 0, 4 * o], upperArmL: [-46 - 26 * o, 12 + 24 * o, -10 + 26 * o], lowerArmL: [-78 + 46 * o, -30 + 34 * o, 0], handL: [-12 + 8 * p, 0, 8], upperArmR: [-10 - 6 * p, 0, 24], lowerArmR: [-58 - 8 * p, 18, 0], handR: [0, 0, -6], footLAt: [0.02, 0, 0, 14], footRAt: [-0.02, 0, 0.02, -12, 0], fist: { L: 0.12 + 0.2 * (1 - o), R: 0.42 } }; },
   // adım-dokunuş: sağa sola adım, kollar karşılıklı
-  step: (b, t, e = 1) => { const c = b / 2, f = c - Math.floor(c), d = Math.floor(c) % 2 ? -1 : 1, x = -cs(Math.PI * c) , p = pulse(b), lift = (q) => Math.max(0, sn(PI2 * f + q)) * 0.07 * e; const a = sn(Math.PI * b); return { hip: [0.085 * x * e, -0.022 - 0.026 * p, 0.01], hips: [2, 10 * a * 0.8, 6 * x], spine: [3, -6 * a, -6 * x], chest: [2 - 5 * p, -7 * a, -3 * x], neck: [0, 5 * a, 2 * x], head: [-2 + 6 * p, 6 * a, 5 * x], shoulderL: [0, 0, 5 * p], shoulderR: [0, 0, -5 * p], upperArmL: [-26 - 30 * a, 0, -16 + 6 * p], lowerArmL: [-88 + 14 * a, -12, 0], upperArmR: [-26 + 30 * a, 0, 16 - 6 * p], lowerArmR: [-88 - 14 * a, 12, 0], footLAt: [0.035 + 0.05 * Math.min(0, x) * -0.4, d > 0 ? lift(0) * 0.5 : 0, 0, 14, d > 0 ? lift(0) * 120 : 0], footRAt: [-0.035 - 0.05 * Math.max(0, x) * 0.4, d < 0 ? lift(0) * 0.5 : 0, 0, -14, d < 0 ? lift(0) * 120 : 0], fist: { L: 0.7, R: 0.7 } }; },
+  step: (b, t, e = 1) => { const c = b / 2, f = c - Math.floor(c), d = Math.floor(c) % 2 ? -1 : 1, x = -cs(Math.PI * c) , p = pulse(b), lift = (q) => Math.max(0, sn(PI2 * f + q)) * 0.07 * e; const a = sn(Math.PI * b); return { hip: [0.085 * x * e, -0.022 - 0.026 * p, 0.01], hips: [2, 10 * a * 0.8, 6 * x], spine: [3, -6 * a, -6 * x], chest: [2 - 5 * p, -7 * a, -3 * x], neck: [0, 5 * a, 2 * x], head: [-2 + 6 * p, 6 * a, 5 * x], shoulderL: [0, 0, 5 * p], shoulderR: [0, 0, -5 * p], upperArmL: [-26 - 30 * a, 0, -16 + 6 * p], lowerArmL: [-88 + 14 * a, -12, 0], upperArmR: [-26 + 30 * a, 0, 16 - 6 * p], lowerArmR: [-88 - 14 * a, 12, 0], footLAt: [0.035 + 0.05 * Math.min(0, x) * -0.4, d > 0 ? lift(0) * 0.5 : 0, 0, 14, d > 0 ? lift(0) * 120 : 0], footRAt: [-0.035 - 0.05 * Math.max(0, x) * 0.4, d < 0 ? lift(0) * 0.5 : 0, 0, -14, d < 0 ? lift(0) * 120 : 0], fist: { L: 0.44, R: 0.50 } }; },
   // kollar yukarıda, el çırpma havasında
   hype: (b, t, e = 1) => { const p = pulse(b), s = sn(Math.PI * b), w = sn(Math.PI * b); return { hip: [0.03 * s, -0.02 - 0.034 * p * e, 0], hips: [0, 6 * s, 5 * s], spine: [-2, -3 * s, -5 * s], chest: [-8 + 6 * p, -3 * s, -3 * s], neck: [-2, 0, 1], head: [-10 + 9 * p, 5 * s, 6 * s], shoulderL: [0, 0, 16], shoulderR: [0, 0, -16], upperArmL: [-20, 0, 92 + 12 * w], lowerArmL: [-10, 0, 26 + 14 * w], upperArmR: [-20, 0, -92 + 12 * w], lowerArmR: [-10, 0, -26 + 14 * w], handL: [0, 0, 10 * w], handR: [0, 0, 10 * w], footLAt: [0.04, 0, 0, 16, 10 * p], footRAt: [-0.04, 0, 0, -16, 10 * p], fist: { L: 0.05, R: 0.05 } }; },
-  // seyirciyi gösterme: sağ kol ileri, sol el belde
-  point: (b, t, e = 1) => { const p = pulse(b), s = sn(Math.PI * b / 2); return { hip: [0.045, -0.012 - 0.012 * p, 0], hips: [0, -10, 7], spine: [2, 6, -7], chest: [-4, 10, -3], neck: [0, -4, 2], head: [-2 + 3 * p, -6 + 3 * s, 7], shoulderR: [0, 8, -8], upperArmR: [-78 - 4 * p, 14, 46 + 4 * s], lowerArmR: [-10 - 6 * p, 0, 0], handR: [0, 0, -4], upperArmL: [20, 0, -2], lowerArmL: [-20, -78, -62], handL: [20, 0, -30], footLAt: [0.03, 0, -0.01, 16], footRAt: [-0.05, 0, 0.05, -24, 14], fist: { L: 0.35, R: 0.6 }, point: { R: 1 } }; },
+  // seyirciyi gösterme: sağ kol yana ve yukarı açık, sol el belde
+  point: (b, t, e = 1) => { const p = pulse(b), s = sn(Math.PI * b / 2); return { hip: [0.045, -0.012 - 0.012 * p, 0], hips: [0, -10, 7], spine: [2, 6, -7], chest: [-4, 10, -3], neck: [0, -4, 2], head: [-2 + 3 * p, -6 + 3 * s, 7], shoulderR: [0, 4, -6], upperArmR: [-50 - 4 * p, -4, -48 + 4 * s], lowerArmR: [-8 - 6 * p, 0, 0], handR: [0, 0, 0], upperArmL: [20, 0, -2], lowerArmL: [-20, -78, -62], handL: [20, 0, -30], footLAt: [0.03, 0, -0.01, 16], footRAt: [-0.05, 0, 0.05, -24, 14], fist: { L: 0.35, R: 0.6 }, point: { R: 1 } }; },
   // zafer işareti
   peace: (b, t) => { const p = pulse(b), s = sn(PI2 * b / 4); return { hip: [-0.035, -0.012 - 0.01 * p, 0], hips: [0, 8, -6], spine: [1, -5, 7], chest: [-3, -6, 4], neck: [0, 4, -4], head: [2 * p, 6, -11 + 2 * s], shoulderL: [0, 0, 7], upperArmL: [-52, 24, 8], lowerArmL: [-116, -18, 26], handL: [-4, 0, 8], upperArmR: [16, 0, 4], lowerArmR: [-20, 76, 60], handR: [18, 0, 28], footLAt: [0.05, 0, 0.05, 22, 12], footRAt: [-0.02, 0, 0, -14], fist: { L: 0.3, R: 0.35 }, peace: { L: 1 } }; }
 };
@@ -130,8 +174,8 @@ export function parse(T, buf) {
   J.nodes.forEach((n, i) => (n.children || []).forEach((c) => nodes[i].add(nodes[c]))); const root = new T.Group(); for (const i of J.scenes[J.scene || 0].nodes) root.add(nodes[i]); root.updateMatrixWorld(true);
   const sk = J.skins.map((s) => { const b = arr(s.inverseBindMatrices).a; return new T.Skeleton(s.joints.map((j) => nodes[j]), s.joints.map((_, i) => new T.Matrix4().fromArray(b, i * 16))); }); root.traverse((o) => { if (o.isSkinnedMesh) o.bind(sk[o.skin], new T.Matrix4()); }); return { scene: root };
 }
-// base: ezgi.glb ve dokuların klasörü. light: hafif geometri. linear: renderer doğrusal HDR hedefe çiziyorsa ışık katsayısı
+// base: tizemi.glb ve dokuların klasörü. light: hafif geometri. linear: renderer doğrusal HDR hedefe çiziyorsa ışık katsayısı
 export async function load(T, base, { light = false, linear = 0 } = {}) {
-  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = async () => { const r = await fetch(base + (light ? 'ezgi-hafif.glb' : 'ezgi.glb')); if (!r.ok) throw new Error('ezgi ' + r.status); return r.arrayBuffer(); };
-  const [b, goz, agiz, sac] = await Promise.all([glb(), img('goz.png'), img('agiz.png'), img('sac-veri.png')]); return new Ezgi(T, parse(T, b), { tex: { goz, agiz, sac }, linear });
+  const img = async (f) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = base + f; await im.decode(); const t = new T.CanvasTexture(im); t.flipY = false; t.anisotropy = 8; return t; }, glb = async () => { const r = await fetch(base + (light ? 'tizemi-hafif.glb' : 'tizemi.glb')); if (!r.ok) throw new Error('tizemi ' + r.status); return r.arrayBuffer(); };
+  const [b, goz, agiz, sac] = await Promise.all([glb(), img('goz.png'), img('agiz.png'), img('sac-veri.png')]); return new Tizemi(T, parse(T, b), { tex: { goz, agiz, sac }, linear });
 }
