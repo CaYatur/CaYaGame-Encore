@@ -55,6 +55,7 @@ export class Haptics {
     this.holds = 0;
     this.boostPhase = null;   // () => 0..1 vurus fazi (boost aktifken)
     this.strength = 0.8;      // kullanici ayari
+    this.minDur = 0;          // doner motorlu kolda darbe en az bu kadar surer (ms)
     this._timer = 0;
     this._last = [0, 0];
     this._lastSend = 0;
@@ -66,7 +67,7 @@ export class Haptics {
     const p = PATTERNS[kind];
     if (!p || this.strength <= 0) return;
     const now = performance.now();
-    for (const [at, dur, s, w, shape] of p) this.events.push({ t0: now + at, dur, s, w, shape });
+    for (const [at, dur, s, w, shape] of p) this.events.push({ t0: now + at, dur: Math.max(dur, this.minDur), s, w, shape });
     this._run();
     this._tick(); // HEMEN gonder: sonraki zamanlayici turunu beklerse kisa tik kaybolur
   }

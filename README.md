@@ -18,7 +18,8 @@ Tarayıcıda çalışır, kurulum gerekmez.
 - Aynı ekranda 2-4 oyuncu. game.cayadev.com sürümünde 8 kişiye kadar çevrimiçi oda: grup, kapışma ya da iki takım. Şarkı aralarında herkes parçasını ve zorluğunu değiştirebilir. Herkes ortak konser listesine şarkı ekler, kendi dosyaları da dahil.
 - Kendi şarkın: ses dosyasını seç, oyun kanallarına ayırıp notalarını çıkarsın. İstersen LRC ya da düz metin söz ekle.
 - Nota düzenleyici: dalga biçimi üstünde ekle, taşı, uzat, sil. Nota dosyası ses içermez.
-- Klavye, oyun kolu, DualSense titreşimi ve dokunmatik ekran. Tuşlar değiştirilebilir.
+- Klavye, oyun kolu ve dokunmatik ekran. Tek başına çalarken hepsi aynı anda geçerlidir; kolu takıp bir tuşuna basman yeter. Titreşim her kolda çalışır, DualSense'te ayrıca doğrudan bağlanabilir. Klavye ve kol tuşları Kontroller ekranından değişir, kol için üç hazır yerleşim vardır.
+- Gecikme ayarı ana menüde, ilk şarkıdan önce ve duraklatma ekranında.
 - Ses ve görüntü için ayrı gecikme ayarı, renk körlüğüne uygun şeritler, azaltılmış hareket.
 
 ## Çalıştırma
@@ -37,6 +38,13 @@ Sonra http://127.0.0.1:8160 adresini aç.
 |---|---|---|---|
 | Şeritler | D F J K (L) | A S D F (G) | J K L ; (') |
 | Coşku | Boşluk | Q | P |
+
+| Kol | Xbox | PlayStation |
+|---|---|---|
+| Dört şerit | ← ↑ X B | ← ↑ □ ○ |
+| Beş şerit | ← ↑ X Y B | ← ↑ □ △ ○ |
+| Coşku | LB, RB | L1, R1 |
+| Duraklat | Menu | Options |
 
 ## Kendi şarkın
 

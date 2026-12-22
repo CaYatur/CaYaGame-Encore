@@ -19,4 +19,4 @@ Notalar çizgiye geldiğinde o şeridin tuşuna bas. Uzun notaları bitene kadar
 
 Aynı ekranda dört kişiye kadar, klavye ve oyun kollarıyla çalın. Uzaktaysanız sekiz kişiye kadar oda açın: herkes kendi cihazında bir parça çalar. Grup olup tek puan toplayın, herkes tek başına kapışsın ya da iki takıma ayrılın. Şarkı aralarında parça ve zorluk değiştirebilirsiniz. Konser listesini birlikte kurarsınız; kendi bilgisayarındaki şarkıyı eklersen odadaki herkese gider ve hep birlikte çalarsınız.
 
-Klavye, oyun kolu ve dokunmatik ekranla oynanır. Kablosuz kulaklık kullanıyorsan önce ayarlardan gecikme ayarını yap.
+Klavye, oyun kolu ve dokunmatik ekranla oynanır. Kolu takman yeter, titreşim de çalışır. Kablosuz kulaklık kullanıyorsan önce ana menüden gecikme ayarını yap.

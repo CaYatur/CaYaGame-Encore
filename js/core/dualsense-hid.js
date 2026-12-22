@@ -123,8 +123,13 @@ export class DualSenseHID {
       dpadLeft:  hat === 5 || hat === 6 || hat === 7,
       l1: !!(b1 & 0x01),
       r1: !!(b1 & 0x02),
+      l2: !!(b1 & 0x04) || d.getUint8(off + 4) > 100,
       r2: !!(b1 & 0x08) || r2axis > 100,
-      options: !!(b1 & 0x20)
+      create: !!(b1 & 0x10),
+      options: !!(b1 & 0x20),
+      l3: !!(b1 & 0x40),
+      r3: !!(b1 & 0x80),
+      axes: [0, 1, 2, 3].map((i) => (d.getUint8(off + i) - 127.5) / 127.5)
     };
     if (this.onButtons) this.onButtons(this.buttons, e.timeStamp || performance.now());
   }

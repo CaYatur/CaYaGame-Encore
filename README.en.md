@@ -18,7 +18,8 @@ It runs in the browser with nothing to install.
 - 2 to 4 players on one screen. Online rooms for up to 8 in the game.cayadev.com version: band, versus or two teams, with a free choice of part and difficulty between songs. Everyone adds songs to a shared setlist, including their own files.
 - Your own songs: choose an audio file and the game splits it and writes the notes. Lyrics as LRC or plain text are optional.
 - A chart editor on top of the waveform: add, move, stretch, delete. Chart files contain no audio.
-- Keyboard, gamepad, DualSense vibration and touch. Keys can be changed.
+- Keyboard, controller and touch. When you play alone they all work at once: plug the controller in and press a button. Vibration works on any controller that has it, and a DualSense can also be connected directly. Keyboard and controller buttons can be changed on the Controls screen, with three ready layouts for controllers.
+- Delay setup in the main menu, before the first song and on the pause screen.
 - Separate audio and video latency, colour-blind friendly lanes, reduced motion.
 
 ## Running it
@@ -37,6 +38,13 @@ Then open http://127.0.0.1:8160.
 |---|---|---|---|
 | Lanes | D F J K (L) | A S D F (G) | J K L ; (') |
 | Overdrive | Space | Q | P |
+
+| Controller | Xbox | PlayStation |
+|---|---|---|
+| Four lanes | ← ↑ X B | ← ↑ □ ○ |
+| Five lanes | ← ↑ X Y B | ← ↑ □ △ ○ |
+| Overdrive | LB, RB | L1, R1 |
+| Pause | Menu | Options |
 
 ## Your own songs
 
