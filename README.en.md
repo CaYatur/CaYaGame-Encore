@@ -75,7 +75,7 @@ A song on the setlist goes to the players in the room together with its stems an
 
 ## Licence
 
-Code and demo songs are [MIT](LICENSE). The Tizemi and Kovaru characters (`assets/tizemi`, `assets/kovaru`) are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Models and libraries used:
+Code is [MIT](LICENSE). The six demo songs (`songs`, sources in `tools/songs`) are not covered by the MIT Licence; like the Tizemi and Kovaru characters (`assets/tizemi`, `assets/kovaru`), they are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Models and libraries used:
 
 | | Licence | Where |
 |---|---|---|

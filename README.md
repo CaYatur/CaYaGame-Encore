@@ -75,7 +75,7 @@ Listeye eklenen şarkı, kanalları ve notalarıyla birlikte odadaki oyunculara 
 
 ## Lisans
 
-Kod ve demo şarkılar [MIT](LICENSE). Tizemi ve Kovaru karakterleri (`assets/tizemi`, `assets/kovaru`) [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr). Kullanılan modeller ve kitaplıklar:
+Kod [MIT](LICENSE). Altı demo şarkı (`songs`, kaynakları `tools/songs`) MIT kapsamı dışındadır; Tizemi ve Kovaru karakterleri (`assets/tizemi`, `assets/kovaru`) gibi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr) ile lisanslıdır. Kullanılan modeller ve kitaplıklar:
 
 | | Lisans | Nerede |
 |---|---|---|
