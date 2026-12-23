@@ -22,3 +22,11 @@ SOFTWARE.
 
 The Geist typeface in assets/fonts/ is licensed separately under the SIL Open
 Font License 1.1 (see assets/fonts/OFL-Geist.txt).
+
+The six demo songs in songs/ (isik, tren, toz, goc, sifir, kiyi: audio, previews
+and song data) and their sources in tools/songs/ are not covered by the MIT
+License. They are licensed separately under Creative Commons Attribution 4.0
+International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+The Tizemi and Kovaru characters (assets/tizemi, assets/kovaru) are also
+licensed separately under CC BY 4.0.
