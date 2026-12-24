@@ -1,0 +1,24 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { hand, twoHands, conflicts, playable } from '../js/core/hands.js'; import { buildAll, pack, unpack, DIFFS, PARTS } from '../js/core/chart.js'; import { hard } from '../js/editor/model.js';
+const rng = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647), dir = new URL('../songs/', import.meta.url), ids = readdirSync(dir).filter((d) => existsSync(new URL(d + '/song.json', dir)));
+// Denetim, kodun kendisinden bağımsız: her el için dolu aralıklar elle sayılır
+function check(c, tag) {
+  for (const z of [0, 1]) { let free = -9, hold = null; for (const n of c.notes) { if (hand(n.l) !== z) continue; if (n.k === 1) { assert.ok(hold && hold.l === n.l && Math.abs(hold.t + hold.d - n.t) < 0.06, `${tag} ${n.t}: bırakma notası uzun notasız`); hold = null; continue; } assert.ok(n.t >= free - 0.002, `${tag} ${n.t.toFixed(3)} s: el ${z} meşgul (${free.toFixed(3)})`); free = n.d > 0 ? n.t + n.d + 0.1 : n.t + 0.1; hold = n.d > 0 ? n : null; } }
+  for (const n of c.notes) assert.ok(n.l >= 0 && n.l < c.lanes);
+}
+const all = (ch, tag) => { for (const p in ch) for (const d of DIFFS) check(ch[p][d], `${tag} ${p} ${d}`); };
+for (const id of ids) test('iki el: ' + id, () => all(buildAll(JSON.parse(readFileSync(new URL(id + '/song.json', dir)))), id));
+// Yüklenen bir şarkıdan çıkabilecek karışık olaylar: akorlar, iç içe uzun notalar, hızlı davul
+function sample(seed, bpm) { const r = rng(seed), b = Array.from({ length: 260 }, (_, i) => 0.5 + i * 60 / bpm), sp = 60 / bpm, dur = b[b.length - 1], ev = (step, f) => { const a = []; for (let t = b[0]; t < dur - 2; t += sp * step) if (r() < 0.7) a.push(...f(t)); return a; }, mel = (t) => [{ t, d: r() < 0.3 ? sp * 2.5 : sp * 0.2, m: 48 + Math.floor(r() * 24), v: r(), ...(r() < 0.3 ? { ch: 3 } : {}) }];
+  const kit = ['k', 's', 'h', 'C', 't', 'm', 'R', 'o']; return { beats: b, beatsPerBar: 4, bpm, dur, sections: Array.from({ length: 8 }, (_, i) => ({ kind: i % 2 ? 'chorus' : 'verse', t: b[i * 32], bar: i * 8, bars: 8 })), events: { vocals: ev(0.5, mel), lead: ev(0.25, (t) => (r() < 0.4 ? mel(t).concat(mel(t)) : mel(t))), bass: ev(0.5, mel), drums: ev(0.25, (t) => [{ t, d: 0.05, k: kit[Math.floor(r() * 3)], v: r() }, ...(r() < 0.5 ? [{ t, d: 0.05, k: kit[Math.floor(r() * 8)], v: r() }] : [])]) } }; }
+test('iki el: üretilmiş şarkılar', () => { for (const [s, bpm] of [[3, 84], [11, 128], [29, 174], [57, 210]]) { const c = buildAll(sample(s, bpm)); assert.ok(c.lead.expert.notes.length > 100 && c.drums.expert.notes.length > 100); all(c, 'örnek ' + bpm); } });
+const rand = (seed, L) => { const r = rng(seed), notes = [], end = new Array(L).fill(-1); for (let t = 1; t < 90; t += 0.03 + r() * 0.25) for (let l = 0; l < L; l++) if (r() < 0.3 && t > end[l] + 0.12) { const d = r() < 0.2 ? 0.2 + r() * 1.5 : 0; notes.push({ t, l, d, od: Math.floor(t / 30) }); if (d && r() < 0.5) notes.push({ t: t + d, l, d: 0, k: 1, od: Math.floor(t / 30) }); end[l] = t + d; } notes.sort((a, b) => a.t - b.t || a.l - b.l); return { lanes: L, notes, od: [[0, 30], [30, 60], [60, 90], [95, 99]], solos: [] }; };
+test('kayıtlı harita açılırken kurala uyar, zamanlar değişmez', () => {
+  for (const L of [4, 5]) for (let s = 1; s < 12; s++) { const c = rand(s * 97, L), T = new Set(c.notes.map((n) => n.t)), q = unpack(JSON.parse(JSON.stringify(pack(c)))), o = playable({ lead: { expert: q } }).lead.expert; check(o, `rastgele ${L} ${s}`); assert.equal(conflicts(o).length, 0); assert.equal(twoHands(o), o); assert.ok(o.notes.length > c.notes.length * 0.3); const near = [...T]; assert.ok(o.notes.every((n) => near.some((x) => Math.abs(x - n.t) < 0.002))); assert.equal(o.od[3], null); }
+});
+const mk = (lanes, a) => ({ lanes, notes: a.map(([t, l, d = 0, k]) => ({ t, l, d, ...(k ? { k } : {}) })), od: [], solos: [] }), ls = (c) => c.notes.map((n) => n.l);
+test('sağda aynı anda iki nota: biri sola geçer', () => { assert.deepEqual(ls(twoHands(mk(5, [[1, 2], [1, 4]]))), [1, 4]); assert.deepEqual(ls(twoHands(mk(4, [[1, 0], [1, 1]]))), [0, 2]); });
+test('bir sol bir sağ akor olduğu gibi kalır', () => { const c = mk(5, [[1, 0], [1, 3]]); assert.equal(twoHands(c), c); });
+test('uzun nota elini tutar, gelen nota öbür ele geçer', () => { const o = twoHands(mk(5, [[1, 3, 1], [1.5, 2], [1.75, 4], [1.8, 1], [2.3, 3]])); assert.deepEqual(o.notes.map((n) => [n.t, hand(n.l)]), [[1, 1], [1.5, 0], [1.75, 0], [2.3, 1]]); });
+test('bırakma notası uzun notasıyla birlikte taşınır', () => { const o = twoHands(mk(5, [[1, 2], [1, 3, 1], [2, 3, 0, 1]])), h = o.notes.find((n) => n.d), k = o.notes.find((n) => n.k); assert.equal(h.l, k.l); check(o, 'taşıma'); });
+test('düzenleyici, bir ele düşen iki notayı işaretler', () => { assert.equal(hard(mk(5, [[1, 2], [1, 3]])).size, 1); assert.equal(hard(mk(5, [[1, 1], [1, 3]])).size, 0); });

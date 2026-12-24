@@ -1,5 +1,5 @@
 // Düzenleyicinin veri tarafı: sınır denetimi, dosya biçimi. Tarayıcı gerektirmez, testleri var.
-import { pack, unpack, DIFFS, PARTS, buildBest, beatPos, beatTime } from '../core/chart.js';
+import { pack, unpack, DIFFS, PARTS, buildBest, beatPos, beatTime } from '../core/chart.js'; import { conflicts } from '../core/hands.js';
 const LN = { easy: 4, medium: 4, hard: 4, expert: 5 }, r4 = (x) => Math.round(x * 1e4) / 1e4, num = (x) => typeof x === 'number' && Number.isFinite(x);
 // Sıralar, üst üste binenleri ayıklar, uzun notaları kırpar, aşırı yük üyeliğini bölgeden yeniden kurar
 export function tidy(c, dur = 1e9) {
@@ -8,7 +8,8 @@ export function tidy(c, dur = 1e9) {
 }
 // Vuruşu eşit böler: div = vuruş başına adım, 0 = serbest
 export const snapTo = (beats, t, div) => { if (!div) return Math.max(0, t); return Math.max(0, beatTime(beats, Math.round(beatPos(beats, t) * div) / div)); };
-export const hard = (c) => { const bad = new Set(), last = {}; for (const n of c.notes) { const p = last[n.l]; if (p && n.k !== 1 && n.t - p.t < 0.085) { bad.add(n); bad.add(p); } last[n.l] = n; } let g = []; const chk = () => { if (g.length > 2) g.forEach((n) => bad.add(n)); }; for (const n of c.notes) { if (n.k === 1) continue; if (g.length && n.t - g[0].t > 0.012) { chk(); g = []; } g.push(n); } chk(); return bad; };
+// Çalınamayanlar: aynı şeritte çok sık, ikiden çok nota ya da bir ele aynı anda düşen ikinci nota
+export const hard = (c) => { const bad = new Set(conflicts(c)), last = {}; for (const n of c.notes) { const p = last[n.l]; if (p && n.k !== 1 && n.t - p.t < 0.085) { bad.add(n); bad.add(p); } last[n.l] = n; } let g = []; const chk = () => { if (g.length > 2) g.forEach((n) => bad.add(n)); }; for (const n of c.notes) { if (n.k === 1) continue; if (g.length && n.t - g[0].t > 0.012) { chk(); g = []; } g.push(n); } chk(); return bad; };
 export function rebuildBest(song, charts) { const c = { ...charts }; delete c.best; for (const p of PARTS) if (!c[p]) c[p] = Object.fromEntries(DIFFS.map((d) => [d, { lanes: LN[d], notes: [], od: [], solos: [] }])); const best = PARTS.filter((p) => c[p].expert.notes.length).length > 1 ? buildBest(song, c) : null; const out = {}; for (const p of PARTS) if (DIFFS.some((d) => c[p][d].notes.length)) out[p] = c[p]; if (best) out.best = best; return out; }
 export const toFile = (song, charts) => ({ format: 'encore-chart', v: 1, song: { title: song.title, artist: song.artist, look: song.look, bpm: song.bpm, beatsPerBar: song.beatsPerBar, dur: song.dur, beats: song.beats, sections: song.sections }, lyrics: ((song.events && song.events.vocals) || []).filter((e) => e.x).map((e) => (e.nl ? [e.t, e.d, e.x, 1] : [e.t, e.d, e.x])), charts: Object.fromEntries(PARTS.filter((p) => charts[p]).map((p) => [p, Object.fromEntries(DIFFS.map((d) => [d, pack(charts[p][d])]))])) });
 // Yabancı dosya: her alan denetlenir, uymayan atılır

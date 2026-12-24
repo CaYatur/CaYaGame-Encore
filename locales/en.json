@@ -378,7 +378,7 @@
  "ed.demo": "Demo songs cannot be changed. You can export the chart to a file.",
  "ed.demoInfo": "Demo song: your changes stay on this page.",
  "ed.info": "{n} notes, {s} selected.",
- "ed.hard": "{n} notes are too close together to play.",
+ "ed.hard": "{n} notes can’t be played: they are too close together, or two land on one hand at once. In the game they move to the other hand, or are left out if it is busy.",
  "ed.help": "Shortcuts",
  "ed.helpT": "Click an empty spot to add a note, hold and drag for a sustain. Drag a note to move it. Right click or Delete removes. Drag with Shift to select several. Space listens, T plays from here, 1-5 places a note at the cursor (also while listening), O overdrive, L lift note. Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V, Ctrl+S. The wheel scrolls, with Ctrl it zooms.",
  "ed.copyT": "Copy the text and save it in a .json file. You can open it again with Import.",

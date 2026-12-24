@@ -378,7 +378,7 @@
  "ed.demo": "Demo şarkılar değiştirilemez. Notalarını dosyaya verebilirsin.",
  "ed.demoInfo": "Demo şarkı: değişikliklerin bu sayfada kalır.",
  "ed.info": "{n} nota, {s} seçili.",
- "ed.hard": "{n} nota elle çalınamayacak kadar sık.",
+ "ed.hard": "{n} nota elle çalınamaz: ya çok sık ya da bir ele aynı anda iki nota düşüyor. Oyunda bunlar öbür ele geçer, yer yoksa çalınmaz.",
  "ed.help": "Kısayollar",
  "ed.helpT": "Boş yere tıkla: nota ekle, basılı çekersen uzun nota olur. Notayı sürükle: taşı. Sağ tık ya da Delete: sil. Shift ile sürükle: toplu seç. Boşluk: dinle, T: buradan çal, 1-5: imlece nota koy (dinlerken de çalışır), O: coşku, L: bırakma notası. Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V, Ctrl+S. Tekerlek kaydırır, Ctrl ile yakınlaştırır.",
  "ed.copyT": "Metni kopyalayıp bir .json dosyasına kaydet. Sonra Dosyadan al ile geri açabilirsin.",

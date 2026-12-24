@@ -2,7 +2,9 @@
 //  1) ölçü ızgarası (düz, üçleme, salınım) bölüm bölüm bulunur; ses duyulur biçimde kaydırılmaz
 //  2) aynı ezgi aynı kalıbı alır: ölçü içeriği anahtar olur, sonuç önbellekten gelir
 //  3) şeritler tek seferde (Viterbi) seçilir: ezginin yönü korunur, elin zorlanacağı sıçramalar pahalıdır
-//  4) kolay zorluklar uzman haritanın seyreltilmişidir; ağırlık vuruşun yerinden ve vurgudan gelir
+//  4) akor iki ele bölünür, bir ele aynı anda iki nota düşmez (js/core/hands.js)
+//  5) kolay zorluklar uzman haritanın seyreltilmişidir; ağırlık vuruşun yerinden ve vurgudan gelir
+import { hand, split, twoHands } from './hands.js';
 export const DIFFS = ['easy', 'medium', 'hard', 'expert'];
 export const PARTS = ['vocals', 'lead', 'bass', 'drums'];
 export const LANES = { easy: 4, medium: 4, hard: 4, expert: 5 };
@@ -54,12 +56,12 @@ function thin(gs, cfg, bpb, W) {
     for (const k of sel) { const i = idx[k], g = gs[i]; if (g && g.t - last >= cfg.gap - 0.004) { keep.push(i); last = g.t; } else if (keep.length && g && W[i] > W[keep[keep.length - 1]] + 0.25 && (keep.length < 2 || g.t - gs[keep[keep.length - 2]].t >= cfg.gap)) { keep[keep.length - 1] = i; last = g.t; } }
   } return keep;
 }
-const SHAPES = (L, cfg) => { const s = []; for (let i = 0; i < L; i++) s.push({ l: [i], p: i, c: 0 }); if (cfg.chord) for (let i = 0; i < L; i++) for (let j = i + 1; j < L; j++) if (j - i <= cfg.maxPair) s.push({ l: [i, j], p: (i + j) / 2, w: j - i, c: (j < 2 ? 0.7 : i >= 2 && L === 5 && j - i === 1 ? 0.3 : 0) + (j - i === 4 ? 1.2 : j - i === 3 ? 0.4 : 0) }); return s; };
+const SHAPES = (L, cfg) => { const s = []; for (let i = 0; i < L; i++) s.push({ l: [i], p: i, c: 0 }); if (cfg.chord) for (let i = 0; i < L; i++) for (let j = i + 1; j < L; j++) if (j - i <= cfg.maxPair && hand(i) !== hand(j)) s.push({ l: [i, j], p: (i + j) / 2, w: j - i, c: (j - i === 4 ? 1.2 : j - i === 3 ? 0.4 : 0) }); return s; };
 function lanes(gs, L, cfg, bpb, prior) {
   const S = SHAPES(L, cfg), out = new Array(gs.length), cache = new Map(), bs = bars(gs, bpb);
   // yerel ses aralığı: 4 ölçülük pencere
   const want = gs.map(() => 0); let a = 0, z = 0; for (let i = 0; i < gs.length; i++) { while (gs[a].pos < gs[i].pos - bpb * 2.5) a++; while (z < gs.length && gs[z].pos <= gs[i].pos + bpb * 2.5) z++; const ps = []; for (let k = a; k < z; k++) ps.push(gs[k].top); const u = [...new Set(ps)].sort((x, y) => x - y); let lo = u[0], hi = u[u.length - 1]; if (hi - lo < 5) { const m = (lo + hi) / 2; lo = m - 2.5; hi = m + 2.5; } const lin = (gs[i].top - lo) / (hi - lo), rk = u.length > 1 ? u.indexOf(gs[i].top) / (u.length - 1) : 0.5; want[i] = (0.5 * lin + 0.5 * rk) * (L - 1); }
-  const own = (g, s) => { let c = s.c; const ch = g.ch && cfg.chord; if (ch) { if (s.l.length === 1) c += cfg.chord === 1 ? 1.2 : 2.6; else { const sp = g.ms[g.ms.length - 1] - g.ms[0], iw = sp >= 11 && g.ms.length < 3 ? 3 : sp >= 6 ? 2 : 1; c += 0.35 * Math.abs(s.w - Math.min(iw, cfg.maxPair)); } } else if (s.l.length > 1) c += 99; if (g.ln !== undefined) { const f = g.ln.map((x) => (L === 4 ? Math.min(3, Math.round(x * 0.76)) : x)); c += L === 5 ? (f.join() === s.l.join() ? 0 : 60) : 0.9 * Math.abs(s.p - f.reduce((x, y) => x + y, 0) / f.length); } return c; };
+  const own = (g, s) => { let c = s.c; const ch = g.ch && cfg.chord; if (ch) { if (s.l.length === 1) c += cfg.chord === 1 ? 1.2 : 2.6; else { const sp = g.ms[g.ms.length - 1] - g.ms[0], iw = sp >= 11 && g.ms.length < 3 ? 3 : sp >= 6 ? 2 : 1; c += 0.35 * Math.abs(s.w - Math.min(iw, cfg.maxPair)); } } else if (s.l.length > 1) c += 99; if (g.ln !== undefined) { const f = split(g.ln.map((x) => (L === 4 ? Math.min(3, Math.round(x * 0.76)) : x))); c += L === 5 ? (f.join() === s.l.join() ? 0 : 60) : 0.9 * Math.abs(s.p - f.reduce((x, y) => x + y, 0) / f.length); } return c; };
   const tr = (g0, s0, g1, s1) => { const dt = g1.t - g0.t, d = s1.p - s0.p, iv = g1.top - g0.top, same = iv === 0 && g0.ms.length === g1.ms.length; let c = 0; if (same) c = 1.5 * Math.abs(d) + (dt < cfg.jack ? 2.4 : 0) * (d === 0 ? 1 : 0); else if (iv === 0) c = 0.5 * Math.abs(d); else { const w = d * Math.sign(iv), id = Math.abs(iv) <= 2 ? 1 : Math.abs(iv) <= 5 ? 1.3 : Math.abs(iv) <= 9 ? 2 : 2.7; c = w < 0 ? 2.6 - w * 1.1 : w === 0 ? 1.5 + 0.08 * Math.min(12, Math.abs(iv)) : 0.45 * Math.abs(w - Math.min(id, L - 2)); if (dt > 1.2) c *= 0.4; } if (dt < 0.34 && Math.abs(d) > 2) c += cfg.jump * (Math.abs(d) - 2) * 1.6; if (dt < 0.2 && s0.l.some((x) => s1.l.includes(x)) && !same) c += 0.5; return c; };
   // önbellekte olmayan ardışık ölçüleri birlikte çöz
   let b = 0, prev = null;
@@ -104,13 +106,13 @@ export function buildPart(part, events, song) {
 }
 function finish(gs, diff, song, part, spb) {
   const cfg = CFG[diff], notes = [], minSus = Math.max(cfg.sus * spb * (60 / spb > 100 ? 1 : 0.75), 0.3), hold = (x) => x.d >= minSus;
-  gs.forEach((g, i) => { const n = gs[i + 1]; let d = 0, lift = 0; if (part !== 'drums' && hold(g)) { d = Math.min(g.d, n ? n.t - g.t - Math.max(cfg.susGap * spb, 0.11) : g.d); if (d < Math.min(minSus * 0.8, 0.42)) d = 0; }
+  gs.forEach((g, i) => { const n = gs[i + 1]; let d = 0, lift = 0; if (part !== 'drums' && hold(g)) { d = Math.min(g.d, n ? n.t - g.t - Math.max(cfg.susGap * spb, 0.125) : g.d); if (d < Math.min(minSus * 0.8, 0.42)) d = 0; }
     const rest = n ? n.t - g.t - g.d : 9; if (d && (diff === 'hard' || diff === 'expert') && g.ls.length === 1 && g.d / spb >= 0.9 && g.d / spb <= 2.2 && rest > 0.9 * spb && Math.abs(d - g.d) < 0.02 && hash(part + Math.round((g.pos % 4) * 4) + ':' + g.top + ':' + Math.round(g.d / spb * 4)) % 5 < 2) lift = 1;
     if (g.ls.length > 1 && diff === 'medium' && n && n.t - g.t < 0.35) g.ls = [g.ls[0]];
     g.ls.forEach((l) => notes.push({ t: r4(g.t), l, d: r4(d), k: 0, od: -1, src: g.src })); if (lift) notes.push({ t: r4(g.t + d), l: g.ls[0], d: 0, k: 1, od: -1, src: g.src + d }); });
   notes.sort((a, b) => a.t - b.t || a.l - b.l);
   // aynı şeritte taşma olmasın
-  const last = {}; for (const n of notes) { const p = last[n.l]; if (p && p.d && n.k !== 1 && p.t + p.d > n.t - 0.09) { p.d = r4(n.t - p.t - 0.11); if (p.d < 0.2) p.d = 0; } last[n.l] = n; } return { lanes: LANES[diff], notes };
+  const last = {}; for (const n of notes) { const p = last[n.l]; if (p && p.d && n.k !== 1 && p.t + p.d > n.t - 0.09) { p.d = r4(n.t - p.t - 0.11); if (p.d < 0.2) p.d = 0; } last[n.l] = n; } return twoHands({ lanes: LANES[diff], notes }, cfg.jack);
 }
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 // Kabaca 40 vuruşta bir, tek ölçülük, eşit aralıklı; son 8 ölçüde yok. Vokalde cümle sayısına göre.
@@ -124,7 +126,7 @@ export function bestPlan(song, charts) {
 }
 export function buildBest(song, charts) { const plan = bestPlan(song, charts), res = {}; for (const d of DIFFS) { const notes = [], od = [], solos = []; plan.forEach((q, qi) => { const src = charts[q.p][d], idx = new Map(); src.notes.forEach((n) => { if (n.t >= q.a - 0.01 && n.t < q.b - 0.01) { const m = { ...n, p: q.p }; const nx = plan[qi + 1]; if (m.d && nx && m.t + m.d > nx.a - 0.15) m.d = Math.max(0, r4(nx.a - 0.15 - m.t)); if (n.od >= 0) { const o = src.od[n.od]; if (o && o[0] >= q.a - 0.01 && o[1] <= q.b + 0.01) { if (!idx.has(n.od)) { idx.set(n.od, od.length); od.push(o.slice()); } m.od = idx.get(n.od); } else m.od = -1; } notes.push(m); } }); src.solos.forEach((s) => { if (s[0] >= q.a - 0.01 && s[1] <= q.b + 0.01) solos.push(s); }); }); // geçişte ele toparlanma payı: önceki parçanın son notaları yeni parçanın ilk notasına yapışmasın
     const gap = { easy: 0.8, medium: 0.55, hard: 0.36, expert: 0.24 }[d], first = plan.map((q) => { const n = notes.find((x) => x.t >= q.a - 0.01); return n ? n.t : 1e9; }); const out = notes.filter((n) => { const i = plan.findIndex((q) => n.t >= q.a - 0.01 && n.t < q.b - 0.01); return i < 0 || i + 1 >= plan.length || first[i + 1] - n.t >= gap; }); out.forEach((n) => { const i = plan.findIndex((q) => n.t >= q.a - 0.01 && n.t < q.b - 0.01), f = i + 1 < plan.length ? first[i + 1] : 1e9; if (n.d && n.t + n.d > f - 0.15) n.d = Math.max(0, r4(f - 0.15 - n.t)); });
-    res[d] = { lanes: LANES[d], notes: out, od, solos, plan }; } return res; }
+    res[d] = twoHands({ lanes: LANES[d], notes: out, od, solos, plan }, CFG[d].jack); } return res; }
 export function buildAll(song) { const c = {}; for (const p of PARTS) if (song.events[p] && song.events[p].length > 7) c[p] = buildPart(p, song.events[p], song); if (Object.keys(c).length > 1) { for (const p of PARTS) if (!c[p]) c[p] = Object.fromEntries(DIFFS.map((d) => [d, { lanes: LANES[d], notes: [], od: [], solos: [] }])); c.best = buildBest(song, c); for (const p of PARTS) if (!c[p].expert.notes.length) delete c[p]; } return c; }
 // Dosya biçimi: kısa diziler [t, şerit, süre, tür, aşırı yük, parça]
 export const pack = (c) => ({ lanes: c.lanes, od: c.od, solos: c.solos, ...(c.plan ? { plan: c.plan } : {}), notes: c.notes.map((n) => { const a = [n.t, n.l, n.d || 0, n.k || 0, n.od ?? -1]; if (n.p) a.push(n.p); return a; }) });
