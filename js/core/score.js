@@ -1,10 +1,18 @@
 // Puanlama ve değerlendirme. Yalnızca duyulan zamanla çalışır, ekrana ve sese bağlı değildir.
 // Her şerit kendi başına değerlendirilir; akorun notaları ayrı ayrı vurulur. perfect ve good, notanın iki yanındaki paydır (sn).
 // grace payı genişletmez: "kaçtı" kararını, gecikmiş bir basış kendi zamanıyla yetişebilsin diye bekletir.
-export const RULES = { perfect: 0.045, good: 0.11, lift: 0.12, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.14, soloNote: 50, idle: 0.5 };
+export const RULES = { perfect: 0.055, good: 0.14, lift: 0.15, grace: 0.04, base: 30, perfectMul: 1.2, susBeat: 12, streakStep: 10, odBars: 4, odBeats: 8, release: 0.17, soloNote: 50, idle: 0.5 };
 export const MAXMUL = { vocals: 6, bass: 6, lead: 4, drums: 4, best: 4 };
 // Kusursuz çalınışın (Coşku'suz) puanına oranlar; sonuncusu altın yıldızlar
 export const STARS = [0.055, 0.16, 0.3, 0.48, 0.66, 0.95];
+/* Kendini ayarlayan pay: ekranın, kolun ve sesin ölçülemeyen gecikmesi her vuruşu aynı yöne kaydırır ve payın yarısını yer.
+   Son vuruşların ortancası kadar (en çok 60 ms) kayma yavaşça geri alınır; dağınık çalmak ya da tek tük hata bunu oynatmaz. */
+export class Lag {
+  constructor(v = 0) { this.v = Math.max(-Lag.MAX, Math.min(Lag.MAX, +v || 0)); this.q = []; }
+  static MAX = 0.06;
+  // d: vuruşun düzeltilmemiş kayması (sn, + geç)
+  add(d) { const q = this.q; q.push(d); if (q.length > 24) q.shift(); if (q.length < 8) return this.v; const m = q.slice().sort((a, b) => a - b), t = Math.max(-Lag.MAX, Math.min(Lag.MAX, (m[(m.length - 1) >> 1] + m[m.length >> 1]) / 2)); return (this.v += (t - this.v) * 0.12); }
+}
 export class Judge {
   // chart: {lanes, notes, od, solos}, o: {part, beats, window (çarpan), strict (boş basış seriyi bozar)}
   constructor(chart, o = {}) {
@@ -13,7 +21,7 @@ export class Judge {
     this.lanes = Array.from({ length: chart.lanes }, () => []); this.notes.forEach((n) => this.lanes[n.l].push(n)); this.ptr = this.lanes.map(() => 0); this.held = this.lanes.map(() => null); this.down = this.lanes.map(() => false); this.auto = this.lanes.map(() => null); // auto: şeritte Coşku tuşunun çaldığı son nota
     this.phr = (chart.od || []).map((p, i) => { const a = this.notes.filter((n) => n.od === i); return p && a.length ? { a: p[0], b: p[1], left: a.length, dead: 0 } : null; });
     this.solos = (chart.solos || []).map(([a, b]) => ({ a, b, n: this.notes.filter((n) => n.t >= a - 0.01 && n.t < b - 0.01).length, hit: 0, open: 0, done: 0 })).filter((s) => s.n);
-    this.score = 0; this.streak = 0; this.best = 0; this.hits = 0; this.perf = 0; this.misses = 0; this.empty = 0; this.od = 0; this.odOn = 0; this.odGot = 0; this.t = -9; this.err = []; this.cut = -1; this.muted = false; this.noOd = 0; this.crown = this.notes.length > 0; // kral tacı: ilk hatada gider
+    this.score = 0; this.streak = 0; this.best = 0; this.hits = 0; this.perf = 0; this.misses = 0; this.empty = 0; this.od = 0; this.odOn = 0; this.odGot = 0; this.t = -9; this.err = []; this.cut = -1; this.muted = false; this.noOd = 0; this.lag = 0; /* oturumun geri aldığı kayma; sonuçtaki ortalama gerçek kaymayı gösterir */ this.crown = this.notes.length > 0; // kral tacı: ilk hatada gider
     this.ideal = o.ideal ?? idealScore(this.notes, this);
   }
   get mul() { return Math.min(this.maxMul, 1 + Math.floor(this.streak / RULES.streakStep)); }
@@ -39,7 +47,7 @@ export class Judge {
   }
   hit(n, t) {
     const o = this.held[n.l]; if (o && o.auto) this.endHold(o, Math.max(t, o.t + o.d - RULES.release));
-    const d = t - n.t, p = Math.abs(d) <= RULES.perfect * this.k || n.k === 1; n.st = 1; n.q = p ? 2 : 1; n.dt = d; this.hits++; if (p) this.perf++; if (n.k !== 1) this.err.push(d);
+    const d = t - n.t, p = Math.abs(d) <= RULES.perfect * this.k || n.k === 1; n.st = 1; n.q = p ? 2 : 1; n.dt = d; this.hits++; if (p) this.perf++; if (n.k !== 1) this.err.push(d + this.lag);
     this.add(RULES.base * (p ? RULES.perfectMul : 1)); this.streak++; this.best = Math.max(this.best, this.streak); /* onuncu nota eski çarpanla sayılır, yenisi on birinciden başlar */ this.muted = false; this.cut = -1;
     if (n.d > 0) { this.held[n.l] = n; n.from = Math.max(n.t, t); n.paid = n.t; n.hold = 1; }
     const s = this.solos.find((x) => n.t >= x.a - 0.01 && n.t < x.b - 0.01); if (s) s.hit++;

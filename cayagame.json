@@ -2,7 +2,7 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "encore",
-  "version": "1.14.2",
+  "version": "1.15.0",
   "name": {
     "tr": "Encore",
     "en": "Encore"
@@ -434,7 +434,7 @@
   "license": "MIT",
   "homepage": "https://github.com/CaYatur/CaYaGame-Encore",
   "releaseNotes": {
-    "tr": "Birlikte çalarken herkes kendi karakterini ve tarzını seçer, hepsi sahnede görünür. Kendi şarkını eklerken En iyi ayırma burada da çalışır. Sahnenin zemini, salonu ve seyircisi yenilendi. Coşku tek tuşla başlar ve çizgideki notaları da çalar; tuş adları yolun altında. Vuruş payı daha geniş, bir nota kaçınca sonraki doğru basışlar artık kaymıyor ve alttaki tuşlar yalnızca basınca yanıyor. Hatasız çaldıkça kral tacı seninle kalır, ilk hatada kırılır. Uzun boşluklarda nota yolu gider, sekiz danstan biriyle sahnede dans edersin; birlikte çalarken herkes görür.",
-    "en": "When you play together, everyone picks a character and a style, and all of them appear on stage. Best separation now works here too when you add your own song. The stage floor, hall and crowd are new. Overdrive starts with one key and also plays the notes on the line; key names sit below the lanes. The timing window is wider, one missed note no longer throws off the hits after it, and the keys light up only when you press them. A crown stays with you while you play without a mistake and breaks on the first one. In long breaks the track leaves and you dance on stage with one of eight dances, and everyone you play with sees it."
+    "tr": "Notalar daha zor kaçıyor: vuruş payı yine genişledi. Hep biraz erken ya da geç basıyorsan ya da sesin, ekranın veya kolun gecikiyorsa oyun bunu birkaç notada öğrenip dengeliyor ve sonraki şarkıda hatırlıyor. Uzun notayı biraz erken bırakmak da daha hoş görülüyor.",
+    "en": "Notes are harder to miss: the timing window is wider again. If you are always a little early or late, or your sound, screen or controller lags, the game learns it within a few notes, evens it out and remembers it for the next song. Letting go of a long note slightly early is more forgiving too."
   }
 }

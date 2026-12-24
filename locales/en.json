@@ -167,7 +167,7 @@
  "how.practice": "Practice",
  "how.practiceT": "Pick the hard section, slow it down to half speed and loop it. The pitch stays the same.",
  "how.timing": "Timing",
- "how.timingT": "Within 45 milliseconds of the note is a perfect, up to 110 is a good. You can widen this in the settings. If you use wireless headphones, set the latency first.",
+ "how.timingT": "Within 55 milliseconds of the note is a perfect, up to 140 is a good. If you are always slightly early or late, the game evens that out within a few notes. You can widen this in the settings. If you use wireless headphones, set the latency first.",
  "cal.title": "Latency",
  "cal.short": "Do this on wireless headphones or a TV",
  "cal.go": "Set",
