@@ -1,7 +1,7 @@
 // Tizemi: GLB'yi yükler, çizgi film gölgelendirmesi ve kontur uygular, tarz, yüz ve saç fiziğini yönetir.
 import { fetchGz } from '../gz.js';
 export const STYLES = {
-  sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#fbd9c4', siyah: '#1d1b22', beyaz: '#f6f1ec', kirmizi: '#e0263c', metal: '#d5d8e0', isik: '#ff5a45', hair: ['#3a3048', '#861a37', '#f23a52', '#b3a1d0'], iris: null, ek: [] },
+  sahne: { name: { tr: 'Sahne', en: 'Stage' }, skin: '#fddcc8', siyah: '#1d1c24', beyaz: '#fbf8f7', kirmizi: '#e8213c', metal: '#b3bacb', isik: '#ff5a45', hair: ['#332b47', '#8f1738', '#f02a48', '#b9a8dc'], iris: null, ek: [] },
   gece: { name: { tr: 'Gece', en: 'Midnight' }, skin: '#f8d8cc', siyah: '#171a33', beyaz: '#2c3158', kirmizi: '#9b7bff', metal: '#c9cdf0', isik: '#b9a2ff', hair: ['#dfe2f2', '#bcb6ea', '#7d5fe6', '#ffffff'], iris: ['#2a1a6b', '#b7a4ff'], ek: ['vizor'] },
   gunduz: { name: { tr: 'Gündüz', en: 'Daylight' }, skin: '#fddcc6', siyah: '#3d5a80', beyaz: '#fffaf0', kirmizi: '#ff8a5c', metal: '#e8dcc6', isik: '#ffc56b', hair: ['#6b3f2a', '#b06a3e', '#f2b277', '#ffe2bd'], iris: ['#1f4f74', '#8fd6f0'], ek: ['kurdele'] },
   neon: { name: { tr: 'Neon', en: 'Neon' }, skin: '#f7d3c1', siyah: '#101216', beyaz: '#23262f', kirmizi: '#c8f53a', metal: '#8d94a3', isik: '#d8ff52', hair: ['#263036', '#2f5228', '#c0f032', '#9cc4aa'], iris: ['#2c5a10', '#e3ff7a'], ek: ['kulak'] },
@@ -9,7 +9,7 @@ export const STYLES = {
 };
 const VS = `#include <common>
 #include <skinning_pars_vertex>
-varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; varying vec3 vP; uniform float uOut; uniform float uBias; uniform float uGeri; uniform float uAsp; uniform float uSoft; varying float vK; varying float vT;
+varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; varying vec3 vP; uniform float uOut; uniform float uBias; uniform float uGeri; uniform float uBacak; uniform vec2 uKalk; uniform float uAsp; uniform float uSoft; varying float vK; varying float vT;
 #ifdef DECAL
 varying vec3 vD;
 #endif
@@ -24,10 +24,16 @@ vK=color.r; vT=color.a;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <begin_vertex>
+// çorabın altında kalan ten biraz içeride durur, diz bükülünce kumaştan taşmaz
+if(uBacak>1.5&&uBacak<2.5&&position.x>0.&&position.x<.20)transformed.xz-=(position.xz-vec2(.072,0.))*.22*smoothstep(.30,.34,position.y)*(1.-smoothstep(.60,.64,position.y));
 #include <skinning_vertex>
 vec4 w=modelMatrix*vec4(transformed,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); vV=normalize(cameraPosition-w.xyz); vec4 p=projectionMatrix*viewMatrix*w;
 #ifdef OUTLINE
-vec2 n=normalize((projectionMatrix*viewMatrix*vec4(vN,0.)).xy+1e-5); p.xy+=n*vec2(1./uAsp,1.)*(uSoft>.07?1.1:1.)*min(max(uOut*p.w,.0015*projectionMatrix[1][1]),.0052*projectionMatrix[1][1]); vec4 q=viewMatrix*w; q.z-=.009*-q.z*uBias; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
+vec2 n=normalize((projectionMatrix*viewMatrix*vec4(vN,0.)).xy+1e-5); float kal=(uSoft>.07?1.1:1.)*min(max(uOut*p.w,.0011*projectionMatrix[1][1]),.0040*projectionMatrix[1][1]);
+#ifdef USE_COLOR_ALPHA
+if(uSoft<.07)kal*=color.a; // sivri saç ucunda kontur incelir
+#endif
+p.xy+=n*vec2(1./uAsp,1.)*kal; vec4 q=viewMatrix*w; q.z-=.009*-q.z*uBias; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
 #endif
 #ifdef DECAL
 mat3 hm=mat3(modelMatrix);
@@ -37,17 +43,17 @@ hm=hm*mat3(skinMatrix);
 vD=(cameraPosition-w.xyz)*hm; // bakış yönü, başın kendi ekseninde
 vec4 q=viewMatrix*w; q.z+=.0075; q=projectionMatrix*q; p.z=q.z/q.w*p.w;
 #endif
-// etek altı: şort ve üst bacak derinlikte biraz geride çizilir, dans ederken pilelerin arasından görünmez
-if(uGeri>0.){ float g=uGeri*smoothstep(.54,.66,position.y)*(1.-smoothstep(1.02,1.05,position.y))*step(abs(position.x),.20); vec4 a=viewMatrix*w,c=projectionMatrix*a; a.z-=g; a=projectionMatrix*a; p.z+=(a.z/a.w-c.z/c.w)*p.w; }
+// etek altı: şort ve üst bacak derinlikte biraz geride çizilir, dans ederken pilelerin arasından görünmez. Bacak kalktıkça (uKalk: sol, sağ) çorap ve bant da eteğin arkasına geçer
+if(uBacak>0.){ float k=position.x>0.?uKalk.x:uKalk.y, g=(uGeri*smoothstep(.54,.66,position.y)*(1.-smoothstep(1.02,1.05,position.y))+.17*k*smoothstep(.48-.06*k,.64-.08*k,position.y)*(1.-smoothstep(1.02,1.05,position.y))*(uBacak>2.5?step(position.y,.70):1.))*step(abs(position.x),.20); vec4 a=viewMatrix*w,c=projectionMatrix*a; a.z-=g; a=projectionMatrix*a; p.z+=(a.z/a.w-c.z/c.w)*p.w; }
 gl_Position=p; }`;
 const FS = `varying vec3 vN; varying vec3 vV; varying vec2 vUv; varying vec3 vW; varying vec3 vP; uniform float uFab; uniform vec3 uC,uS,uL,uLC,uAmb,uRim,uH0,uH1,uH2,uHS; uniform vec2 uOff; uniform float uKind,uTone,uGlow,uIr,uAl,uLin,uSoft; uniform vec3 uI0,uI1; uniform sampler2D uMap; varying float vK; varying float vT;
 #ifdef DECAL
 varying vec3 vD; uniform vec4 uMo;
 // ağız içi: yüzeydeki noktadan içeri ışın gider; önce kavisli üst dişler, sonra dil, en arkada karanlık boşluk (metre)
 vec3 agizIci(vec2 c,vec3 r,float gol){ vec2 p=vec2((c.x-.5)*.072,(1.-c.y)*.054); vec2 e=r.xy/max(-r.z,.25); vec3 o;
- vec2 b=p+e*.024; float ic=length((b-vec2(0.,.026))/vec2(.017,.015)); o=mix(vec3(.42,.075,.13),vec3(.13,.022,.055),smoothstep(.15,1.15,ic));
- if(uMo.y>0.){ vec3 ce=vec3(0.,uMo.y-.0050,-.0125),ra=vec3(.0112,.0078,.0105),q0=(vec3(p,0.)-ce)/ra,qd=vec3(e,-1.)/ra; float A=dot(qd,qd),B=dot(q0,qd),C=dot(q0,q0)-1.,D=B*B-A*C; float t=(-B-sqrt(max(D,0.)))/A; vec3 n=q0+qd*t; float kd=smoothstep(0.,.12*A,D); vec3 dil=mix(vec3(.60,.20,.25),vec3(.95,.50,.49),smoothstep(-.25,.75,n.y*.65+n.z*.55)); dil*=1.-.16*exp(-pow(n.x*7.,2.))*step(0.,n.z); o=mix(o,dil,kd); }
- if(uMo.x>0.){ vec2 h=p+e*.0030; h=p+e*(.0030+9.*h.x*h.x); float al=uMo.x+4.*h.x*h.x; float fw=fwidth(h.y)+1e-5; float m=smoothstep(al-fw,al+fw,h.y); float kal=smoothstep(al-.0011-fw,al-.0011+fw,h.y); o*=1.-.45*smoothstep(al-.0045,al,h.y); o=mix(o,vec3(.78,.70,.74),kal*(1.-m)); vec3 di=vec3(1.,.985,.965)*mix(1.,.72,smoothstep(.0060,.0135,abs(h.x))); o=mix(o,di,m); }
+ vec2 b=p+e*.024; float ic=length((b-vec2(0.,.026))/vec2(.017,.015)); o=mix(vec3(.52,.09,.15),vec3(.26,.04,.08),smoothstep(.15,1.15,ic));
+ if(uMo.y>0.){ vec3 ce=vec3(0.,uMo.y-.0050,-.0125),ra=vec3(.0112,.0078,.0105),q0=(vec3(p,0.)-ce)/ra,qd=vec3(e,-1.)/ra; float A=dot(qd,qd),B=dot(q0,qd),C=dot(q0,q0)-1.,D=B*B-A*C; float t=(-B-sqrt(max(D,0.)))/A; vec3 n=q0+qd*t; float kd=smoothstep(0.,.12*A,D); vec3 dil=mix(vec3(.80,.32,.36),vec3(1.,.56,.54),smoothstep(-.25,.75,n.y*.65+n.z*.55)); dil*=1.-.16*exp(-pow(n.x*7.,2.))*step(0.,n.z); o=mix(o,dil,kd); }
+ if(uMo.x>0.){ vec2 h=p+e*.0030; h=p+e*(.0030+9.*h.x*h.x); float al=uMo.x+4.*h.x*h.x; float fw=fwidth(h.y)+1e-5; float m=smoothstep(al-fw,al+fw,h.y); float kal=smoothstep(al-.0011-fw,al-.0011+fw,h.y); o*=1.-.45*smoothstep(al-.0045,al,h.y); o=mix(o,vec3(.78,.70,.74),kal*(1.-m)); vec3 di=vec3(1.,.985,.965)*mix(1.,.86,smoothstep(.0060,.0135,abs(h.x))); o=mix(o,di,m); }
  return o*mix(.74,1.,gol); }
 #endif
 // kumaş: duruş pozundaki konumdan hesaplanır, hareket edince kaymaz; piksele sığmayan sıklıkta kendiliğinden söner
@@ -55,13 +61,10 @@ float rs(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y
 float gur(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(rs(i),rs(i+vec3(1,0,0)),f.x),mix(rs(i+vec3(0,1,0)),rs(i+vec3(1,1,0)),f.x),f.y),mix(mix(rs(i+vec3(0,0,1)),rs(i+vec3(1,0,1)),f.x),mix(rs(i+vec3(0,1,1)),rs(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float dal(float c,float f){ return cos(6.2832*c)*(1.-smoothstep(.14,.36,f)); }
 float cz(float x,float w){ float f=fwidth(x)+1e-6; return (1.-smoothstep(w,w+f*1.2,abs(x)))*min(1.,w*2.4/f); }
-void kumas(inout float d,inout vec3 m,inout float ip){ vec3 p=vP; float y=p.y-.034,n=gur(p*24.)*.6+gur(p*66.)*.4-.5; float nk=uFab>2.5?.045:.10; d+=n*nk; m*=1.+n*nk;
- if(uFab<1.5){ float a=atan(p.x,p.z)*.105,ya=abs(p.x),xs=.0325+.0145*exp(-pow((y-1.205)/.075,2.)),s=ya-xs,f1=fwidth(p.x)+fwidth(p.y); bool ek=y<1.043,yk=y>1.300; float c=a/(ek||yk?.0056:.0088),r=dal(c,f1/.0088),v=abs(fract(c)-.5);
-  float h=ek||yk?r*.9:s<0.?r*.65+dal(y/.0050+v*1.5,f1/.0050)*.45:dal((a+y)/.0072,f1/.0072)*dal((a-y)/.0072,f1/.0072)*.95; m*=1.12+h*.42; d+=h*.05; float gk=exp(-pow((y-1.108-.10*p.x*p.x/.01*.1)/.020,2.))*smoothstep(.085,.02,ya); m*=1.-.20*gk; d-=.05*gk; m*=1.+.16*exp(-pow((y-1.178)/.030,2.))*smoothstep(.090,.02,ya); // göğüs hattı: altta yumuşak kumaş gölgesi, üstte hafif ışık
- 
-  if(!yk){ float l=max(ek?0.:cz(s,.0008),cz(y-1.043,.0009)); m*=1.-.62*l; ip=max(ek?0.:(cz(s-.0032,.00055)+cz(s+.0032,.00055))*step(fract(y/.0066),.60),cz(y-1.0468,.00055)*step(fract(a/.0066),.60)); } }
- else if(uFab<2.5){ if(y>.30&&y<1.345&&(uFab<2.1||length(p.xz)<.24)){ float t=(p.x+p.y+p.z)/.0036; m*=1.04+.24*dal(t,(fwidth(p.x)+fwidth(p.y))/.0036); } if(y>.70&&y<.80&&length(p.xz)>.12)ip=cz(y-.7835,.0008)*step(fract(atan(p.x,p.z)*22.),.60); }
- else if(y<1.36){ m*=1.+.05*dal((p.x+p.z)/.0030,(fwidth(p.x)+fwidth(p.y))/.0030)*dal(p.y/.0030,(fwidth(p.x)+fwidth(p.y))/.0030); if(length(p.xz)<.158&&y>1.03)ip=max(cz(y-1.1915,.00065),cz(y-1.0395,.00065))*step(fract(atan(p.x,p.z)*21.),.60); } }
+void kumas(inout float d,inout vec3 m,inout float ip){ vec3 p=vP; float y=p.y-.034,n=gur(p*24.)*.6+gur(p*66.)*.4-.5; float nk=uFab>2.5?.012:.05; d+=n*nk; m*=1.+n*nk;
+ if(uFab<1.5){ float a=atan(p.x,p.z)*.105,f1=fwidth(p.x)+fwidth(p.y); bool ek=y<1.043||y>1.300; float r=dal(a/(ek?.0056:.0088),f1/(ek?.0056:.0088))*(ek?.45:.28); m*=1.03+r*.30; d+=r*.03; } // ince fitil örgü
+ else if(uFab<2.5){ if(y>.30&&y<1.345&&(uFab<2.1||length(p.xz)<.24)){ float t=(p.x+p.y+p.z)/.0036; m*=1.02+.10*dal(t,(fwidth(p.x)+fwidth(p.y))/.0036); } }
+ else if(y<1.36){ m*=1.+.05*dal((p.x+p.z)/.0030,(fwidth(p.x)+fwidth(p.y))/.0030)*dal(p.y/.0030,(fwidth(p.x)+fwidth(p.y))/.0030); } }
 void main(){
 #ifdef OUTLINE
 vec3 o=uS*(uAmb+uLC*.35)*(uSoft>.07?.10:uSoft>.05?.22:.30); if(uLin>0.)o=pow(o,vec3(2.2))*uLin; gl_FragColor=vec4(o,1.); return;
@@ -78,30 +81,30 @@ if(uMo.w>.5){ vec2 mu=vUv+uOff+vec2(0.,.5); float mk=texture2D(uMap,mu).a; if(mk
 #endif
 if(uIr>.5){ float mx=max(base.r,max(base.g,base.b)),mn=min(base.r,min(base.g,base.b)),q=smoothstep(.10,.28,(mx-mn)/(mx+.001))*smoothstep(.05,.14,mx)*smoothstep(.85,.97,a)*step(vUv.y+uOff.y,.5); base=mix(base,mix(uI0,uI1,smoothstep(.05,.75,base.g))*(.55+.5*mx)*smoothstep(.02,.50,mx),q); } sh=base*vec3(.90,.78,.82); }
 if(uKind>1.5&&uKind<2.5){ vec4 t=texture2D(uMap,vUv); base=t.r<.5?mix(uH0,uH1,t.r*2.):mix(uH1,uH2,t.r*2.-1.); base*=.66+.62*t.b; sh=base*vec3(.54,.47,.62); vec3 H=normalize(uL+V); hi=t.g*smoothstep(.15,.75,1.-abs(dot(N,V)-.62)*1.6)*smoothstep(.30,.55,d); }
-float w=(uSoft>.07?.085:uSoft)+fwidth(d),es=uSoft>.07?.60:.46; float k=smoothstep(es-w,es+w,d); float k2=smoothstep(.24-w,.24+w,d);
-vec3 c=mix(mix(sh*.80,sh,k2),base,k)*(uAmb+uLC*mix(uSoft>.07?.82:.55,1.,k));
+float w=(uSoft>.07?.07:uFab>2.5?.02:uSoft)+fwidth(d),es=uSoft>.07?.56:uFab>2.5?.66:.46; float k=smoothstep(es-w,es+w,d); float k2=smoothstep(.24-w,.24+w,d);
+vec3 c=mix(mix(sh*.80,sh,k2),base,k)*(uAmb+uLC*mix(uSoft>.07?.90:uFab>2.5?.86:.62,1.,k));
 if(uSoft>.07)c*=mix(vec3(.985,.955,.95),vec3(1.),smoothstep(.55,.90,d)); // tende geniş, yumuşak ara ton: yanak ve çene yuvarlak görünür
 if(uSoft>.07)c+=base*vec3(.02,-.004,-.004)*2.*k*(1.-k);
 if(uSoft>.07){ float tn=clamp((.5-vT)*2.,0.,1.); c*=mix(vec3(1.),vec3(.83,.655,.625),tn*mix(.55,1.,k)); c+=uLC*vec3(.105,.095,.085)*max(vT-.5,0.)*2.*k; } // çizer gölgesi: önden ışıkta da kalır
 if(uKind>1.5&&uKind<2.5)c=mix(c,uHS*(uAmb+uLC),hi*.85);
 if(uKind>2.5&&uKind<3.5){ float s=pow(max(dot(N,normalize(uL+V)),0.),40.); c+=uLC*smoothstep(.2,.5,s)*.6; c*=.75+.5*smoothstep(-.3,.6,N.y); }
-if(uKind<.5&&uSoft<.07)c*=mix(vec3(.90,.885,.93),vec3(1.),smoothstep(.62-w,.62+w,d)); // kumaşta ikinci, açık gölge
+if(uKind<.5&&uSoft<.07&&uFab<2.5){ float koyu=1.-smoothstep(.20,.42,max(uC.r,max(uC.g,uC.b))); c*=mix(vec3(.92,.91,.95),vec3(1.),smoothstep(.62-w,.62+w,d)); c+=vec3(.050,.046,.072)*koyu*smoothstep(.835-.02,.835+.02,d); } // koyu kumaşta morumsu ışık lekesi
 if(uKind<.5&&uTone>0.){ float s=max(dot(N,normalize(uL+V)),0.); c+=uLC*smoothstep(.90,.97,s)*uTone; }
 float f=pow(1.-max(dot(N,V),0.),3.2)*smoothstep(-.35,.5,dot(N,normalize(vec3(-uL.x,.35,-abs(uL.z)*.6)))+.45); c+=uRim*smoothstep(.22,.55,f)*(uKind>.5&&uKind<1.5?0.:uKind>1.5&&uKind<2.5?.07:uSoft>.07?.14:.5);
 c+=base*uGlow; if(uLin>0.)c=pow(max(c,0.),vec3(2.2))*uLin; gl_FragColor=vec4(c,a*uAl); }`;
 export const EYE = { open: 0, half: 1, closed: 2, happy: 3, wink: 4, wide: 5, focus: 6, soft: 7 }, MOUTH = { smile: 0, a: 1, i: 2, u: 3, e: 4, o: 5, grin: 6, rest: 7 };
-const IC = { 1: [180, 262], 2: [206, 0], 3: [0, 0], 4: [188, 250], 5: [0, 256], 6: [198, 264] }; // ağız içi: üst dişin alt kenarı, dilin tepesi (hücre pikseli)
+const IC = { 1: [174, 250], 2: [206, 0], 3: [0, 0], 4: [188, 250], 5: [0, 256], 6: [198, 264] }; // ağız içi: üst dişin alt kenarı, dilin tepesi (hücre pikseli)
 export class Tizemi {
   constructor(T, gltf, { tex, linear = false } = {}) {
-    this.T = T; this.root = gltf.scene; this.bones = {}; this.lin = linear; this.u = { uL: { value: new T.Vector3(0.45, 0.62, 0.64).normalize() }, uLC: { value: new T.Color(0.62, 0.62, 0.62) }, uAmb: { value: new T.Color(0.42, 0.42, 0.42) }, uRim: { value: new T.Color(0.9, 0.8, 0.8) }, uOut: { value: 0.0046 }, uAsp: { value: 1 }, uBias: { value: 1 }, uLin: { value: linear ? 1 : 0 } }; this.m = {}; this.ek = {}; const u = this.u;
-    const mk = (n, kind, o = {}) => (this.m[n] = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...u, uC: { value: new T.Color(1, 1, 1) }, uS: { value: new T.Color(0.5, 0.4, 0.5) }, uH0: { value: new T.Color() }, uH1: { value: new T.Color() }, uH2: { value: new T.Color() }, uHS: { value: new T.Color() }, uOff: { value: new T.Vector2() }, uGeri: { value: { sort: 0.035, ten: 0.040 }[n] || 0 }, uKind: { value: kind }, uTone: { value: 0 }, uFab: { value: { orgu: 1, siyah: 2, sort: 2, kirmizi: 2.2, beyaz: 3 }[n] || 0 }, uSoft: { value: n === 'ten' ? 0.085 : n === 'hair' ? 0.06 : 0.045 }, uGlow: { value: 0 }, uIr: { value: 0 }, uAl: { value: 1 }, uI0: { value: new T.Color() }, uI1: { value: new T.Color() }, uMo: { value: new T.Vector4(0, 0, 0, n === 'agiz' ? 1 : 0) }, uMap: { value: null } }, side: T.DoubleSide, vertexColors: n === 'ten', ...o }));
+    this.T = T; this.root = gltf.scene; this.bones = {}; this.lin = linear; this.u = { uL: { value: new T.Vector3(0.45, 0.62, 0.64).normalize() }, uLC: { value: new T.Color(0.62, 0.62, 0.62) }, uAmb: { value: new T.Color(0.42, 0.42, 0.42) }, uRim: { value: new T.Color(0.9, 0.8, 0.8) }, uOut: { value: 0.0038 }, uAsp: { value: 1 }, uBias: { value: 1 }, uLin: { value: linear ? 1 : 0 }, uKalk: { value: new T.Vector2() } }; this.m = {}; this.ek = {}; const u = this.u;
+    const mk = (n, kind, o = {}) => (this.m[n] = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { ...u, uC: { value: new T.Color(1, 1, 1) }, uS: { value: new T.Color(0.5, 0.4, 0.5) }, uH0: { value: new T.Color() }, uH1: { value: new T.Color() }, uH2: { value: new T.Color() }, uHS: { value: new T.Color() }, uOff: { value: new T.Vector2() }, uGeri: { value: { sort: 0.035, ten: 0.040 }[n] || 0 }, uBacak: { value: { sort: 1, ten: 2, siyah: 3, kirmizi: 3 }[n] || 0 }, uKind: { value: kind }, uTone: { value: 0 }, uFab: { value: { orgu: 1, siyah: 2, sort: 2, kirmizi: 2.2, beyaz: 3 }[n] || 0 }, uSoft: { value: n === 'ten' ? 0.085 : n === 'hair' ? 0.06 : 0.045 }, uGlow: { value: 0 }, uIr: { value: 0 }, uAl: { value: 1 }, uI0: { value: new T.Color() }, uI1: { value: new T.Color() }, uMo: { value: new T.Vector4(0, 0, 0, n === 'agiz' ? 1 : 0) }, uMap: { value: null } }, side: T.DoubleSide, vertexColors: n === 'ten' || n === 'hair', ...o }));
     const add = []; this.root.traverse((o) => { if (o.isBone) this.bones[o.name] = o; if (!o.isMesh) return; const n = o.material.name, kind = n === 'goz' || n === 'agiz' ? 1 : n === 'hair' ? 2 : n === 'metal' ? 3 : 0; o.frustumCulled = false; o.material = this.m[n] || mk(n, kind, kind === 1 ? { transparent: true, depthWrite: false, side: T.FrontSide, defines: { DECAL: 1 } } : n === 'cam' ? { transparent: true, depthWrite: false } : {}); const mat = this.m[n]; if (kind === 1) { mat.uniforms.uMap.value = tex[n]; o.renderOrder = 2; } if (kind === 2) mat.uniforms.uMap.value = tex.sac; if (n === 'cam') { mat.uniforms.uAl.value = 0.42; mat.uniforms.uGlow.value = 0.35; mat.uniforms.uTone.value = 0.7; o.renderOrder = 3; } let g = o; while (g && !/^ek_/.test(g.name)) g = g.parent; if (g) (this.ek[g.name.slice(3).split('_')[0].replace(/[.\d]+$/, '')] ||= []).push(o); if (n === 'isik') mat.uniforms.uGlow.value = 0.9; if (n === 'siyah' || n === 'sort') mat.uniforms.uTone.value = 0.05; if (kind !== 1 && n !== 'isik' && n !== 'cam') add.push(o); });
-    this.outs = add.map((o) => { const k = new T.SkinnedMesh(o.geometry, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: { OUTLINE: 1 }, uniforms: o.material.uniforms, side: T.BackSide })); k.bind(o.skeleton, o.bindMatrix); k.frustumCulled = false; k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); o.parent.add(k); for (const e in this.ek) if (this.ek[e].includes(o)) this.ek[e].push(k); return k; });
+    this.outs = add.map((o) => { const k = new T.SkinnedMesh(o.geometry, new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, defines: { OUTLINE: 1 }, uniforms: o.material.uniforms, side: T.BackSide, vertexColors: o.material === this.m.hair })); k.bind(o.skeleton, o.bindMatrix); k.frustumCulled = false; k.position.copy(o.position); k.quaternion.copy(o.quaternion); k.scale.copy(o.scale); o.parent.add(k); for (const e in this.ek) if (this.ek[e].includes(o)) this.ek[e].push(k); return k; });
     this.rest = {}; for (const n in this.bones) this.rest[n] = this.bones[n].quaternion.clone(); this.setup(); this.style('sahne'); this.eyes('open'); this.mouth('smile');
   }
   // renkler ham sRGB tutulur; doğrusal çizim hattında (linear) gölgelendirici çıkışta çevirir
   col(h) { const n = parseInt(h.slice(1), 16); return new this.T.Color().setRGB((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, this.T.ColorManagement ? this.T.ColorManagement.workingColorSpace : undefined); }
-  style(id) { const s = STYLES[id] || STYLES.sahne; this.sid = id; const sh = { ten: [0.89, 0.775, 0.77], beyaz: [0.72, 0.68, 0.80], siyah: [0.42, 0.36, 0.55], sort: [0.42, 0.36, 0.55], orgu: [0.50, 0.42, 0.60], kirmizi: [0.58, 0.32, 0.46], metal: [0.5, 0.5, 0.62], isik: [1, 0.7, 0.7] }; for (const n in this.m) { const U = this.m[n].uniforms; if (n === 'hair') { ['uH0', 'uH1', 'uH2', 'uHS'].forEach((k, i) => U[k].value.copy(this.col(s.hair[i]))); U.uS.value.copy(this.col(s.hair[0])).multiplyScalar(0.6); continue; } if (n === 'goz') { U.uIr.value = s.iris ? 1 : 0; if (s.iris) { U.uI0.value.copy(this.col(s.iris[0])); U.uI1.value.copy(this.col(s.iris[1])); } } const h = n === 'ten' ? s.skin : n === 'cam' ? s.isik : n === 'orgu' || n === 'sort' ? s.siyah : s[n]; if (!h) continue; U.uC.value.copy(this.col(h)); const q = sh[n] || [0.6, 0.55, 0.65]; U.uS.value.setRGB(U.uC.value.r * q[0], U.uC.value.g * q[1], U.uC.value.b * q[2]); } for (const e in this.ek) for (const o of this.ek[e]) o.visible = s.ek.includes(e); }
+  style(id) { const s = STYLES[id] || STYLES.sahne; this.sid = id; const sh = { ten: [0.955, 0.80, 0.765], beyaz: [0.835, 0.82, 0.92], siyah: [0.55, 0.52, 0.66], sort: [0.55, 0.52, 0.66], orgu: [0.60, 0.56, 0.70], kirmizi: [0.72, 0.42, 0.58], metal: [0.5, 0.5, 0.62], isik: [1, 0.7, 0.7] }; for (const n in this.m) { const U = this.m[n].uniforms; if (n === 'hair') { ['uH0', 'uH1', 'uH2', 'uHS'].forEach((k, i) => U[k].value.copy(this.col(s.hair[i]))); U.uS.value.copy(this.col(s.hair[0])).multiplyScalar(0.6); continue; } if (n === 'goz') { U.uIr.value = s.iris ? 1 : 0; if (s.iris) { U.uI0.value.copy(this.col(s.iris[0])); U.uI1.value.copy(this.col(s.iris[1])); } } const h = n === 'ten' ? s.skin : n === 'cam' ? s.isik : n === 'orgu' || n === 'sort' ? s.siyah : s[n]; if (!h) continue; U.uC.value.copy(this.col(h)); const q = sh[n] || [0.6, 0.55, 0.65]; U.uS.value.setRGB(U.uC.value.r * q[0], U.uC.value.g * q[1], U.uC.value.b * q[2]); } for (const e in this.ek) for (const o of this.ek[e]) o.visible = s.ek.includes(e); }
   cell(n, i) { const m = this.m[n]; if (m) m.uniforms.uOff.value.set((i % 4) * 0.25, (i >> 2) * 0.25); if (n === 'agiz' && m) { const y = (p) => (p ? (384 - p) * 0.000140625 : 0), a = IC[i] || [0, 0]; m.uniforms.uMo.value.set(y(a[0]), y(a[1]), 0, 1); } }
   eyes(k) { this.cell('goz', EYE[k] ?? k); } mouth(k) { this.cell('agiz', MOUTH[k] ?? k); }
   // ---- iskelet: açılar derece, modelin kendi eksenlerinde (x: kendi solu, y: yukarı, z: ön) ve üst kemiğe göre
@@ -129,10 +132,18 @@ export class Tizemi {
   }
   // saç ve etek yayları
   physics(dt) {
-    const T = this.T; dt = Math.min(dt, 0.05); const n = Math.max(1, Math.ceil(dt / 0.0125)), h = dt / n, A = new T.Vector3(), q = new T.Quaternion(), t = new T.Vector3(), v = new T.Vector3(), P = (b, x, y, z) => this.bones[b].localToWorld(new T.Vector3(x, y, z)); this.root.updateMatrixWorld(true); const s = this.root.getWorldScale(new T.Vector3()).x, C = this.colliders(s);
+    const T = this.T; dt = Math.min(dt, 0.05); const n = Math.max(1, Math.ceil(dt / 0.0125)), h = dt / n, A = new T.Vector3(), q = new T.Quaternion(), t = new T.Vector3(), v = new T.Vector3(), P = (b, x, y, z) => this.bones[b].localToWorld(new T.Vector3(x, y, z)); this.root.updateMatrixWorld(true); const s = this.root.getWorldScale(new T.Vector3()).x, C = this.colliders(s), K = this.kalk();
     const E = this.springs.filter((c) => c[0].skirt), D = this._d ||= E.map(() => new T.Vector3());
-    for (let i = 0; i < n; i++) { if (E[0][0].t) for (let l = 0; l < 2; l++) { E.forEach((c, m) => D[m].copy(c[l].cur).sub(c[l].t)); E.forEach((c, m) => { const a = D[(m + E.length - 1) % E.length], b = D[(m + 1) % E.length]; c[l].cur.addScaledVector(D[m], -0.3).addScaledVector(a, 0.15).addScaledVector(b, 0.15); }); } for (const c of this.springs) for (const j of c) { const b = this.bones[j.n], r = this.R[j.n]; b.getWorldPosition(A); b.parent.getWorldQuaternion(q); const pr = this.R[r.par].q; const dir = j.rest.clone().normalize().applyQuaternion(pr.clone().invert()).applyQuaternion(q); t.copy(A).addScaledVector(dir, j.len * s); j.t = (j.t || new T.Vector3()).copy(t); if (!j.cur || j.cur.distanceTo(t) > 0.9 * s) { j.cur = t.clone(); j.prev = t.clone(); } v.copy(j.cur).sub(j.prev).multiplyScalar(Math.exp(-j.d * h)); j.prev.copy(j.cur); j.cur.add(v).addScaledVector(t.sub(j.cur), Math.min(1, j.k * h * h * 9)); j.cur.y -= j.g * h * h * s; const fix = () => { v.copy(j.cur).sub(A).normalize(); j.cur.copy(A).addScaledVector(v, j.len * s); }; fix(); const L = j.skirt ? C.skirt : j.col ? C.hair : null; if (L) { for (const [p0, p1, r0] of L) { const rad = j.skirt && j.n.endsWith('b') ? r0 * 1.24 : r0; const ab = v.copy(p1).sub(p0), u = Math.max(0, Math.min(1, j.cur.clone().sub(p0).dot(ab) / (ab.lengthSq() + 1e-9))), cp = p0.clone().addScaledVector(ab, u), e = j.cur.clone().sub(cp), l = e.length(); if (l < rad) j.cur.copy(cp).addScaledVector(e.multiplyScalar(1 / (l + 1e-6)), rad); } fix(); }
+    for (let i = 0; i < n; i++) { if (E[0][0].t) for (let l = 0; l < 2; l++) { E.forEach((c, m) => D[m].copy(c[l].cur).sub(c[l].t)); E.forEach((c, m) => { const a = D[(m + E.length - 1) % E.length], b = D[(m + 1) % E.length]; c[l].cur.addScaledVector(D[m], -0.3).addScaledVector(a, 0.15).addScaledVector(b, 0.15); }); } for (const c of this.springs) for (const j of c) { const b = this.bones[j.n], r = this.R[j.n]; b.getWorldPosition(A); b.parent.getWorldQuaternion(q); const pr = this.R[r.par].q; const dir = j.rest.clone().normalize().applyQuaternion(pr.clone().invert()).applyQuaternion(q); t.copy(dir); if (j.skirt && K[j.n]) t.applyQuaternion(K[j.n]); t.multiplyScalar(j.len * s).add(A); j.t = (j.t || new T.Vector3()).copy(t); if (!j.cur || j.cur.distanceTo(t) > 0.9 * s) { j.cur = t.clone(); j.prev = t.clone(); } v.copy(j.cur).sub(j.prev).multiplyScalar(Math.exp(-j.d * h)); j.prev.copy(j.cur); j.cur.add(v).addScaledVector(t.sub(j.cur), Math.min(1, j.k * h * h * 9)); j.cur.y -= j.g * h * h * s; const fix = () => { v.copy(j.cur).sub(A).normalize(); j.cur.copy(A).addScaledVector(v, j.len * s); }; fix(); const L = j.skirt ? C.skirt : j.col ? C.hair : null; if (L) { for (const [p0, p1, r0] of L) { const rad = j.skirt && j.n.endsWith('b') ? r0 * 1.24 : r0; const ab = v.copy(p1).sub(p0), u = Math.max(0, Math.min(1, j.cur.clone().sub(p0).dot(ab) / (ab.lengthSq() + 1e-9))), cp = p0.clone().addScaledVector(ab, u), e = j.cur.clone().sub(cp), l = e.length(); if (l < rad) j.cur.copy(cp).addScaledVector(e.multiplyScalar(1 / (l + 1e-6)), rad); } fix(); }
       const nd = v.copy(j.cur).sub(A).normalize(), dq = new T.Quaternion().setFromUnitVectors(dir, nd); this.wq(j.n, dq.multiply(q).multiply(pr.clone().invert()).multiply(r.q)); } }
+  }
+  // kalkan bacak eteği de kaldırır: her pile için, önündeki bacağın açısı kadar dönüş. Bacaklar aşağıdayken boştur
+  kalk() {
+    const T = this.T, w = (n) => this.bones[n].getWorldPosition(new T.Vector3()), ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, hq = this.bones.hips.getWorldQuaternion(new T.Quaternion()).multiply(this.R.hips.q.clone().invert()), alt = new T.Vector3(0, -1, 0).applyQuaternion(hq), O = {};
+    const B = ['L', 'R'].map((y) => { const d = w('lowerLeg' + y).sub(w('upperLeg' + y)).normalize(), m = d.clone().addScaledVector(alt, -d.dot(alt)), a = Math.acos(Math.max(-1, Math.min(1, d.dot(alt)))); return { a, m: m.normalize(), e: new T.Vector3().crossVectors(alt, d).normalize(), sol: y === 'L' ? 1 : -1 }; });
+    this.u.uKalk.value.set(ss(0.3, 1.2, B[0].a), ss(0.3, 1.2, B[1].a));
+    for (let i = 1; i <= 8; i++) { const n = `etek${i}a`, o = this.R[n].p.clone().sub(this.R.hips.p).setY(0).normalize(), x = o.x, t = new T.Vector3(); o.applyQuaternion(hq); for (const b of B) t.addScaledVector(b.e, Math.min(0.5, Math.max(0, b.a - 0.3)) * ss(0.35, 0.8, b.a) * ss(-0.25, 0.65, b.m.dot(o)) * ss(-0.55, 0.55, x * b.sol)); const l = t.length(); if (l > 1e-5) O[n] = new T.Quaternion().setFromAxisAngle(t.multiplyScalar(1 / l), l); }
+    return O;
   }
   colliders(s) { const T = this.T, w = (n) => this.bones[n].getWorldPosition(new T.Vector3()); const kL = w('lowerLegL'), kR = w('lowerLegR'), hL = w('upperLegL'), hR = w('upperLegR'), N = w('neck'), S = w('spine'), H = w('head'); return { skirt: [[hL, kL, 0.084 * s], [hR, kR, 0.084 * s]], hair: [[S, N, 0.150 * s], [w('upperArmL'), w('lowerArmL'), 0.055 * s], [H.clone(), H.clone().add(new T.Vector3(0, 0.09 * s, 0)), 0.115 * s]] }; }
   // Canlı gösteri. c: { t (sn), beat (kesirli vuruş), kind ('intro' | 'verse' | 'chorus' ...), energy 0-1, on (şu an söylüyor), hi 0-1 (tizlik), long, since (hecenin başından beri sn), vowel, cheer, sad 0-1 }. this.force: tek hareketi zorlar
